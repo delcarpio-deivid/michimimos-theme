@@ -1,5 +1,6 @@
 {%- doc -%}
-  Logo Michimimos: variantes PNG (mark, wordmark, lockup).
+  Logo Michimimos: variantes PNG (mark, wordmark, lockup) exportadas al tamaño
+  de pantalla real con versiones @2x y @3x para pantallas densas.
   @param {string} [class] - Clase CSS extra del enlace
   @param {string} [variant] - mark, wordmark o lockup (default lockup)
   @param {boolean} [mark_only] - Compat: true equivale a variant mark
@@ -29,8 +30,8 @@
         src="{{ 'logo-mark.png' | asset_url }}"
         srcset="{{ 'logo-mark.png' | asset_url }} 1x, {{ 'logo-mark@2x.png' | asset_url }} 2x, {{ 'logo-mark@3x.png' | asset_url }} 3x"
         alt=""
-        width="301"
-        height="229"
+        width="64"
+        height="49"
         class="logo__mark"
         loading="eager"
         decoding="async"
@@ -38,9 +39,10 @@
     {%- when 'wordmark' -%}
       <img
         src="{{ 'logo-wordmark.png' | asset_url }}"
+        srcset="{{ 'logo-wordmark.png' | asset_url }} 1x, {{ 'logo-wordmark@2x.png' | asset_url }} 2x, {{ 'logo-wordmark@3x.png' | asset_url }} 3x"
         alt=""
-        width="727"
-        height="127"
+        width="180"
+        height="31"
         class="logo__wordmark"
         loading="eager"
         decoding="async"
@@ -48,9 +50,10 @@
     {%- else -%}
       <img
         src="{{ 'logo-lockup.png' | asset_url }}"
+        srcset="{{ 'logo-lockup.png' | asset_url }} 1x, {{ 'logo-lockup@2x.png' | asset_url }} 2x, {{ 'logo-lockup@3x.png' | asset_url }} 3x"
         alt=""
-        width="768"
-        height="512"
+        width="160"
+        height="107"
         class="logo__lockup"
         loading="eager"
         decoding="async"

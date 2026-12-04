@@ -89,62 +89,39 @@
       data-need sincroniza el mostrador cuando hay producto; si no, el JS cae al primer need disponible.
     {%- endcomment -%}
     {%- if use_asset_slides -%}
-      <img
-        class="hero-brand__image is-active"
-        src="{{ 'hero-slide-01-siesta-rascador.png' | asset_url }}"
-        alt=""
-        width="1672"
-        height="941"
-        loading="eager"
-        fetchpriority="high"
-        decoding="async"
-        data-hero-slide
-        data-need="rascar"
-      >
-      <img
-        class="hero-brand__image"
-        src="{{ 'hero-slide-02-fuente-mesa.png' | asset_url }}"
-        alt=""
-        width="1672"
-        height="941"
-        loading="lazy"
-        decoding="async"
-        data-hero-slide
-        data-need="beber"
-      >
-      <img
-        class="hero-brand__image"
-        src="{{ 'hero-slide-03-fuente-ventana.png' | asset_url }}"
-        alt=""
-        width="1672"
-        height="941"
-        loading="lazy"
-        decoding="async"
-        data-hero-slide
-        data-need="beber"
-      >
-      <img
-        class="hero-brand__image"
-        src="{{ 'hero-slide-04-cama-nido.png' | asset_url }}"
-        alt=""
-        width="1672"
-        height="941"
-        loading="lazy"
-        decoding="async"
-        data-hero-slide
-        data-need="descansar"
-      >
-      <img
-        class="hero-brand__image"
-        src="{{ 'hero-slide-05-juego-juguete.jpg' | asset_url }}"
-        alt=""
-        width="1376"
-        height="768"
-        loading="lazy"
-        decoding="async"
-        data-hero-slide
-        data-need="rascar"
-      >
+      {%- comment -%}
+        Cada placa existe en WebP a 750, 1100 y ancho máximo (<nombre>-<ancho>.webp).
+        Formato por placa: nombre:need:ancho_max:alto_max
+      {%- endcomment -%}
+      {%- assign asset_slides = 'hero-slide-01-siesta-rascador:rascar:1672:941,hero-slide-02-fuente-mesa:beber:1672:941,hero-slide-03-fuente-ventana:beber:1672:941,hero-slide-04-cama-nido:descansar:1672:941,hero-slide-05-juego-juguete:rascar:1376:768' | split: ',' -%}
+      {%- for slide_def in asset_slides -%}
+        {%- liquid
+          assign slide_parts = slide_def | split: ':'
+          assign slide_base = slide_parts[0]
+          assign slide_max = slide_parts[2]
+          assign src_750 = slide_base | append: '-750.webp' | asset_url
+          assign src_1100 = slide_base | append: '-1100.webp' | asset_url
+          assign src_max = slide_base | append: '-' | append: slide_max | append: '.webp' | asset_url
+        -%}
+        <img
+          class="hero-brand__image{% if forloop.first %} is-active{% endif %}"
+          src="{{ src_1100 }}"
+          srcset="{{ src_750 }} 750w, {{ src_1100 }} 1100w, {{ src_max }} {{ slide_max }}w"
+          sizes="100vw"
+          alt=""
+          width="{{ slide_max }}"
+          height="{{ slide_parts[3] }}"
+          {% if forloop.first %}
+            loading="eager"
+            fetchpriority="high"
+          {% else %}
+            loading="lazy"
+          {% endif %}
+          decoding="async"
+          data-hero-slide
+          data-need="{{ slide_parts[1] }}"
+        >
+      {%- endfor -%}
     {%- else -%}
       {%- assign slide_i = 0 -%}
       {%- assign need_cycle = 'rascar,beber,descansar' | split: ',' -%}
