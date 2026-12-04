@@ -1,0 +1,87 @@
+{%- comment -%}
+  Mapea un nombre de variante sucio del proveedor a color/etiqueta.
+  Params: value (required), field: key | label | style | unknown
+{%- endcomment -%}
+{%- liquid
+  assign n = value | downcase | strip
+  for i in (1..8)
+    assign ch = n | slice: 0, 1
+    if ch == '0' or ch == '1' or ch == '2' or ch == '3' or ch == '4' or ch == '5' or ch == '6' or ch == '7' or ch == '8' or ch == '9' or ch == '-' or ch == '_' or ch == '.'
+      assign n = n | slice: 1, 200 | strip
+    else
+      break
+    endif
+  endfor
+
+  assign prefix_list = 'funny cat column|funny cat|cat column|cat climbing frame|cat climbing|cat scratch board|cat scratchboard|cat scratch' | split: '|'
+  for prefix in prefix_list
+    if n contains prefix
+      assign n = n | replace: prefix, '' | strip
+    endif
+  endfor
+
+  assign color_key = ''
+  assign color_hex = ''
+  assign color_label = ''
+
+  if n contains 'apricot' or n contains 'albaricoque'
+    assign color_key = 'apricot'
+    assign color_hex = '#E7B6A0'
+    assign color_label = 'Apricot'
+  elsif n contains 'pink' or n contains 'rosa'
+    assign color_key = 'pink'
+    assign color_hex = '#EFC9C9'
+    assign color_label = 'Pink'
+  elsif n contains 'grey' or n contains 'gray' or n contains 'gris'
+    assign color_key = 'gray'
+    assign color_hex = '#B7B2A8'
+    assign color_label = 'Gray'
+  elsif n contains 'coffee' or n contains 'café' or n contains 'cafe'
+    assign color_key = 'coffee'
+    assign color_hex = '#8A6A45'
+    assign color_label = 'Coffee'
+  elsif n contains 'white' or n contains 'blanco'
+    assign color_key = 'white'
+    assign color_hex = '#F4F1EA'
+    assign color_label = 'White'
+  elsif n contains 'black' or n contains 'negro'
+    assign color_key = 'black'
+    assign color_hex = '#2B2B28'
+    assign color_label = 'Black'
+  elsif n contains 'cartoon' or n contains 'print' or n contains 'estamp'
+    assign color_key = 'print'
+    assign color_hex = ''
+    assign color_label = 'Estampado'
+  elsif n contains 'wood' or n contains 'madera' or n contains 'grain'
+    assign color_key = 'wood'
+    assign color_hex = '#8A6A45'
+    assign color_label = 'Madera'
+  endif
+
+  if color_key == blank
+    if n != blank
+      assign color_key = n
+    else
+      assign color_key = 'unknown'
+    endif
+    if n != blank and n.size <= 22
+      assign color_label = n | capitalize
+    endif
+  endif
+-%}
+{%- case field -%}
+  {%- when 'key' -%}
+    {{- color_key -}}
+  {%- when 'label' -%}
+    {{- color_label -}}
+  {%- when 'unknown' -%}
+    {%- if color_hex == blank and color_key != 'print' -%}true{%- else -%}false{%- endif -%}
+  {%- else -%}
+    {%- if color_key == 'print' -%}
+      background:conic-gradient(from 200deg,#f4efe8 0 30%,#c86848 30% 38%,#f4efe8 38% 64%,#2b4034 64% 72%,#f4efe8 72% 100%)
+    {%- elsif color_hex != blank -%}
+      background:{{ color_hex }}
+    {%- else -%}
+      background:repeating-linear-gradient(135deg,#f4efe8 0 5px,#d4cfc6 5px 10px)
+    {%- endif -%}
+{%- endcase -%}

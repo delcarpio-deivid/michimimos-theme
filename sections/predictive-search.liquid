@@ -1,0 +1,176 @@
+{%- comment -%}
+  HTML de sugerencias. Shopify lo renderiza vía /search/suggest?section_id=predictive-search.
+{%- endcomment -%}
+
+{%- if predictive_search.performed -%}
+  {%- liquid
+    assign query_count = predictive_search.resources.queries.size
+    assign product_count = predictive_search.resources.products.size
+    assign collection_count = predictive_search.resources.collections.size
+    assign article_count = predictive_search.resources.articles.size
+    assign page_count = predictive_search.resources.pages.size
+    assign has_results = false
+    if query_count > 0 or product_count > 0 or collection_count > 0 or article_count > 0 or page_count > 0
+      assign has_results = true
+    endif
+    assign encoded_terms = predictive_search.terms | url_encode
+    assign view_all_url = routes.search_url | append: '?q=' | append: encoded_terms | append: '&options%5Bprefix%5D=last'
+  -%}
+
+  <div class="predictive-search">
+    {%- if has_results -%}
+      {%- if query_count > 0 -%}
+        <div class="predictive-search__group" role="group" aria-labelledby="PredictiveQueriesLabel">
+          <p id="PredictiveQueriesLabel" class="predictive-search__label">
+            {{ 'general.search.groups.queries' | t }}
+          </p>
+          {%- for query in predictive_search.resources.queries limit: 4 -%}
+            <a
+              id="PredictiveQuery-{{ forloop.index }}"
+              class="predictive-search__query"
+              role="option"
+              tabindex="-1"
+              href="{{ query.url }}"
+              data-predictive-option
+            >
+              {%- if query.styled_text != blank -%}
+                {{ query.styled_text }}
+              {%- else -%}
+                {{ query.text | escape }}
+              {%- endif -%}
+            </a>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+
+      {%- if product_count > 0 -%}
+        <div class="predictive-search__group" role="group" aria-labelledby="PredictiveProductsLabel">
+          <p id="PredictiveProductsLabel" class="predictive-search__label">
+            {{ 'general.search.groups.products' | t }}
+          </p>
+          {%- for product in predictive_search.resources.products limit: 4 -%}
+            <a
+              id="PredictiveProduct-{{ forloop.index }}"
+              class="predictive-search__product"
+              role="option"
+              tabindex="-1"
+              href="{{ product.url }}"
+              data-predictive-option
+            >
+              <span class="predictive-search__media">
+                {%- if product.featured_media != blank -%}
+                  {{
+                    product.featured_media
+                    | image_url: width: 160
+                    | image_tag:
+                      class: 'predictive-search__image',
+                      widths: '80, 160',
+                      sizes: '52px',
+                      loading: 'lazy',
+                      alt: ''
+                  }}
+                {%- elsif product.featured_image != blank -%}
+                  {{
+                    product.featured_image
+                    | image_url: width: 160
+                    | image_tag:
+                      class: 'predictive-search__image',
+                      widths: '80, 160',
+                      sizes: '52px',
+                      loading: 'lazy',
+                      alt: ''
+                  }}
+                {%- else -%}
+                  <span class="predictive-search__image predictive-search__image--empty" aria-hidden="true"></span>
+                {%- endif -%}
+              </span>
+              <span class="predictive-search__copy">
+                <span class="predictive-search__title">{{ product.title | escape }}</span>
+                <span class="predictive-search__price">
+                  {%- if product.compare_at_price > product.price -%}
+                    <span class="predictive-search__compare">{{ product.compare_at_price | money }}</span>
+                  {%- endif -%}
+                  <span class="predictive-search__amount">{{ product.price | money }}</span>
+                </span>
+              </span>
+            </a>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+
+      {%- if collection_count > 0 or article_count > 0 or page_count > 0 -%}
+        <div class="predictive-search__group" role="group" aria-labelledby="PredictivePlacesLabel">
+          <p id="PredictivePlacesLabel" class="predictive-search__label">
+            {{ 'general.search.groups.places' | t }}
+          </p>
+          {%- for collection in predictive_search.resources.collections limit: 3 -%}
+            <a
+              id="PredictiveCollection-{{ forloop.index }}"
+              class="predictive-search__place"
+              role="option"
+              tabindex="-1"
+              href="{{ collection.url }}"
+              data-predictive-option
+            >
+              <span class="predictive-search__place-title">{{ collection.title | escape }}</span>
+              <span class="predictive-search__place-type">{{ 'general.search.type_collection' | t }}</span>
+            </a>
+          {%- endfor -%}
+          {%- for article in predictive_search.resources.articles limit: 2 -%}
+            <a
+              id="PredictiveArticle-{{ forloop.index }}"
+              class="predictive-search__place"
+              role="option"
+              tabindex="-1"
+              href="{{ article.url }}"
+              data-predictive-option
+            >
+              <span class="predictive-search__place-title">{{ article.title | escape }}</span>
+              <span class="predictive-search__place-type">{{ 'general.search.type_article' | t }}</span>
+            </a>
+          {%- endfor -%}
+          {%- for page in predictive_search.resources.pages limit: 2 -%}
+            <a
+              id="PredictivePage-{{ forloop.index }}"
+              class="predictive-search__place"
+              role="option"
+              tabindex="-1"
+              href="{{ page.url }}"
+              data-predictive-option
+            >
+              <span class="predictive-search__place-title">{{ page.title | escape }}</span>
+              <span class="predictive-search__place-type">{{ 'general.search.type_page' | t }}</span>
+            </a>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+
+      <a
+        id="PredictiveViewAll"
+        class="predictive-search__all"
+        role="option"
+        tabindex="-1"
+        href="{{ view_all_url }}"
+        data-predictive-option
+      >
+        {{ 'general.search.view_all' | t }}
+      </a>
+    {%- else -%}
+      <div class="predictive-search__empty" data-predictive-empty>
+        <p>{{ 'general.search.suggest_empty' | t: terms: predictive_search.terms }}</p>
+        {% render 'canonical-categories',
+          item_style: 'chip',
+          list_class: 'collection-chips predictive-search__chips',
+          as_options: true
+        %}
+      </div>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "t:sections.predictive_search.name",
+  "settings": []
+}
+{% endschema %}

@@ -1,5 +1,5 @@
 {%- comment -%}
-  Product card for collection grids (and related later).
+  Product card for collection grids (and search/related).
   Params: product (required)
 {%- endcomment -%}
 
@@ -11,11 +11,40 @@
     if product.compare_at_price > product.price
       assign show_compare = true
     endif
+
+    assign material_label = ''
+    if product.metafields.custom.material != blank
+      assign material_label = product.metafields.custom.material.value | default: product.metafields.custom.material
+    endif
+    if material_label == blank and product.metafields.shopify.material != blank
+      assign material_label = product.metafields.shopify.material.value | default: product.metafields.shopify.material
+    endif
+    if material_label == blank
+      for option in product.options_with_values
+        assign option_name_d = option.name | downcase
+        if option_name_d contains 'material'
+          assign material_label = option.selected_value | default: option.values.first
+          break
+        endif
+      endfor
+    endif
+    if material_label == blank
+      for tag in product.tags
+        assign tag_down = tag | downcase
+        if tag_down contains 'material:'
+          assign material_label = tag | split: ':' | last | strip
+          break
+        endif
+      endfor
+    endif
   -%}
 
   <article class="product-card">
     <a class="product-card__link" href="{{ product.url }}">
       <div class="product-card__media">
+        {%- if material_label != blank -%}
+          <span class="product-card__tag">{{ material_label | escape }}</span>
+        {%- endif -%}
         {%- if featured != blank -%}
           {{
             featured
@@ -23,7 +52,7 @@
             | image_tag:
               class: 'product-card__image',
               widths: '300, 400, 600, 800',
-              sizes: '(min-width: 990px) 25vw, (min-width: 750px) 33vw, 50vw',
+              sizes: '(min-width: 861px) 28vw, (min-width: 561px) 44vw, 90vw',
               loading: 'lazy',
               alt: img_alt
           }}
@@ -31,14 +60,16 @@
           <div class="product-card__placeholder" aria-hidden="true"></div>
         {%- endif -%}
       </div>
-      <h3 class="product-card__title">{{ product.title | escape }}</h3>
-      <p class="product-card__price">
-        <span class="visually-hidden">{{ 'products.price' | t }}</span>
-        {%- if show_compare -%}
-          <span class="product-card__price-compare">{{ product.compare_at_price | money }}</span>
-        {%- endif -%}
-        <span class="product-card__price-current">{{ product.price | money }}</span>
-      </p>
+      <div class="product-card__body">
+        <h3 class="product-card__title">{{ product.title | escape }}</h3>
+        <p class="product-card__price">
+          <span class="visually-hidden">{{ 'products.price' | t }}</span>
+          {%- if show_compare -%}
+            <span class="product-card__price-compare">{{ product.compare_at_price | money }}</span>
+          {%- endif -%}
+          <span class="product-card__price-current">{{ product.price | money }}</span>
+        </p>
+      </div>
     </a>
   </article>
 {%- endunless -%}

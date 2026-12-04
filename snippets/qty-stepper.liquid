@@ -1,0 +1,39 @@
+{%- doc -%}
+  Stepper pill de cantidad, el mismo gesto que la ficha.
+  En /cart el input se llama updates[] y espera a Actualizar.
+  En el drawer (live) el cambio se envía a cart/change.js.
+
+  @param {string} input_id - id único del input
+  @param {number} value - cantidad actual
+  @param {string} product_title - nombre para el aria-label
+  @param {string} [input_name] - name del input (updates[] en /cart)
+  @param {boolean} [compact] - botones de 28px para el drawer
+  @param {boolean} [live] - persiste la cantidad al instante
+{%- enddoc -%}
+
+<div
+  class="qty-stepper{% if compact %} qty-stepper--compact{% endif %}"
+  data-cart-stepper
+  {% if live %}
+    data-cart-live="true"
+  {% endif %}
+>
+  <button type="button" data-qty-step="-1" aria-label="{{ 'cart.decrease_quantity' | t }}">
+    <span aria-hidden="true">−</span>
+  </button>
+  <input
+    id="{{ input_id }}"
+    class="qty-stepper__input"
+    type="number"
+    {% if input_name != blank %}
+      name="{{ input_name }}"
+    {% endif %}
+    value="{{ value }}"
+    min="0"
+    inputmode="numeric"
+    aria-label="{{ 'cart.quantity' | t }} — {{ product_title | escape }}"
+  >
+  <button type="button" data-qty-step="1" aria-label="{{ 'cart.increase_quantity' | t }}">
+    <span aria-hidden="true">+</span>
+  </button>
+</div>

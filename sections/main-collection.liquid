@@ -1,5 +1,5 @@
 {%- comment -%}
-  Colección: H1 + raya + descripción, sort + filtros en aside, grid + paginación.
+  Colección: placa Comp C + sort/filtros en aside, grid + paginación.
 {%- endcomment -%}
 
 {%- liquid
@@ -8,138 +8,287 @@
   assign description_position = section.settings.description_position | default: 'top'
   assign enable_filters = section.settings.enable_filters
   assign sort_by = collection.sort_by | default: collection.default_sort_by
-  assign show_top_description = false
-  if show_description and description_position == 'top' and collection.description != blank
-    assign show_top_description = true
+
+  assign plate_key = 'generic'
+  assign plate_line = ''
+  case collection.handle
+    when 'rascadores'
+      assign plate_key = 'rascadores'
+      assign plate_line = 'list_collections.categories.rascadores.description' | t
+    when 'camas'
+      assign plate_key = 'camas'
+      assign plate_line = 'list_collections.categories.camas.description' | t
+    when 'fuentes-de-agua', 'fuentes'
+      assign plate_key = 'fuentes'
+      assign plate_line = 'list_collections.categories.fuentes_agua.description' | t
+    when 'comederos', 'comederos-automaticos'
+      assign plate_key = 'comederos'
+      assign plate_line = 'list_collections.categories.comederos.description' | t
+    when 'juguetes', 'juguetes-interactivos'
+      assign plate_key = 'juguetes'
+      assign plate_line = 'list_collections.categories.juguetes.description' | t
+  endcase
+
+  assign plate_image = collection.image
+  if plate_image == blank
+    assign plate_image = collection.featured_image
+  endif
+  if plate_image == blank and collection.products.first != blank and collection.products.first.featured_image != blank
+    assign plate_image = collection.products.first.featured_image
+  endif
+
+  assign plate_empty = true
+  if plate_image != blank
+    assign plate_empty = false
+  endif
+
+  assign show_bottom_description = false
+  if show_description and collection.description != blank
+    if description_position == 'bottom'
+      assign show_bottom_description = true
+    elsif plate_key == 'generic'
+      assign plate_line = collection.description | strip_html | strip
+    endif
   endif
 -%}
 
-<section class="collection-page" aria-labelledby="CollectionHeading-{{ section.id }}">
+<section
+  class="collection-page"
+  aria-labelledby="CollectionHeading-{{ section.id }}"
+  data-collection-presence
+>
   <div class="page-width collection-page__inner">
-    <header class="collection-page__header{% if show_top_description %} collection-page__header--with-desc{% endif %}">
-      <h1 id="CollectionHeading-{{ section.id }}" class="collection-page__title">
-        {{ collection.title | escape }}
-      </h1>
-      {%- if show_top_description -%}
-        <span class="collection-page__rule" aria-hidden="true"></span>
-        <div class="collection-page__description rte">{{ collection.description }}</div>
-      {%- endif -%}
+    <header
+      class="collection-plate collection-plate--{{ plate_key }}{% if plate_empty %} collection-plate--empty{% endif %}"
+      data-plate-presence
+    >
+      <div class="collection-plate__media" aria-hidden="true">
+        {%- if plate_image != blank -%}
+          {{
+            plate_image
+            | image_url: width: 1600
+            | image_tag:
+              class: 'collection-plate__image',
+              widths: '640, 800, 1000, 1200, 1600',
+              sizes: '(min-width: 990px) 1100px, 100vw',
+              loading: 'eager',
+              alt: ''
+          }}
+        {%- else -%}
+          <span class="collection-plate__atmosphere"></span>
+        {%- endif -%}
+      </div>
+      <span class="collection-plate__veil" aria-hidden="true"></span>
+      <div class="collection-plate__copy">
+        <h1 id="CollectionHeading-{{ section.id }}" class="collection-plate__title">
+          {{ collection.title | escape }}
+        </h1>
+        {%- if plate_line != blank -%}
+          <p class="collection-plate__line">{{ plate_line | escape }}</p>
+        {%- endif -%}
+      </div>
     </header>
 
     {%- paginate collection.products by products_per_page -%}
-      <div class="collection-page__layout collection-page__layout--with-filters">
-        <aside class="collection-filters" aria-label="{{ 'collections.filters_and_sort' | t }}">
-          <details class="collection-filters__panel" open>
-            <summary class="collection-filters__panel-summary">
-              {{ 'collections.filters_and_sort' | t }}
-            </summary>
+      {%- liquid
+        assign filter_qs = ''
+        assign active_count = 0
+        if enable_filters
+          for filter in collection.filters
+            if filter.type == 'price_range'
+              continue
+            endif
+            assign active_count = active_count | plus: filter.active_values.size
+            for value in filter.active_values
+              assign filter_qs = filter_qs | append: '&' | append: value.param_name | append: '=' | append: value.value
+            endfor
+          endfor
+        endif
+      -%}
 
-            <div class="collection-filters__panel-body">
-              {%- if enable_filters -%}
-                {%- assign active_count = 0 -%}
-                {%- for filter in collection.filters -%}
-                  {%- if filter.type != 'price_range' -%}
-                    {%- assign active_count = active_count | plus: filter.active_values.size -%}
-                  {%- endif -%}
+      <div class="collection-page__layout">
+        {%- liquid
+          assign current_sort_name = ''
+          for option in collection.sort_options
+            if option.value == sort_by
+              assign current_sort_name = option.name
+            endif
+          endfor
+        -%}
+
+        <nav
+          class="collection-filters collection-chips"
+          aria-label="{{ 'collections.filters_and_sort' | t }}"
+        >
+          <div class="collection-sort" data-collection-sort>
+            <button
+              type="button"
+              class="collection-chip is-active"
+              aria-expanded="false"
+              aria-haspopup="listbox"
+              aria-controls="CollectionSort-{{ section.id }}"
+              data-sort-trigger
+            >
+              <span class="collection-chip__dot" aria-hidden="true"></span>
+              <span>{{ 'collections.sort_by' | t }}: {{ current_sort_name | escape }}</span>
+              <span class="collection-sort__chevron" aria-hidden="true"></span>
+            </button>
+            <div
+              id="CollectionSort-{{ section.id }}"
+              class="collection-sort__menu"
+              role="listbox"
+              hidden
+              data-sort-menu
+            >
+              {%- for option in collection.sort_options -%}
+                <a
+                  class="collection-sort__option{% if option.value == sort_by %} is-current{% endif %}"
+                  href="{{ collection.url }}?sort_by={{ option.value | url_encode }}{{ filter_qs }}"
+                  role="option"
+                  {% if option.value == sort_by %}
+                    aria-selected="true"
+                  {% else %}
+                    aria-selected="false"
+                  {% endif %}
+                >
+                  {{ option.name | escape }}
+                </a>
+              {%- endfor -%}
+            </div>
+          </div>
+
+          <noscript>
+            <form class="collection-sort-fallback" method="get" action="{{ collection.url }}">
+              <label class="visually-hidden" for="SortBy-{{ section.id }}">{{ 'collections.sort_by' | t }}</label>
+              <select
+                class="collection-chip"
+                name="sort_by"
+                id="SortBy-{{ section.id }}"
+                onchange="this.form.submit()"
+              >
+                {%- for option in collection.sort_options -%}
+                  <option
+                    value="{{ option.value }}"
+                    {% if option.value == sort_by %}
+                      selected
+                    {% endif %}
+                  >
+                    {{ 'collections.sort_by' | t }}: {{ option.name | escape }}
+                  </option>
                 {%- endfor -%}
-                {%- if active_count > 0 -%}
-                  <p class="collection-filters__active">
-                    <a href="{{ collection.url }}?sort_by={{ sort_by | url_encode }}">
-                      {{- 'collections.clear_filters' | t -}}
-                    </a>
-                  </p>
-                {%- endif -%}
+              </select>
+            </form>
+          </noscript>
+
+          {%- if enable_filters -%}
+            {%- for filter in collection.filters -%}
+              {%- if filter.type == 'price_range' -%}
+                {%- continue -%}
               {%- endif -%}
 
-              <form
-                id="CollectionFiltersForm-{{ section.id }}"
-                class="collection-filters__form"
-                method="get"
-                action="{{ collection.url }}"
-              >
-                <div class="collection-filters__sort">
-                  <label class="collection-filters__sort-label" for="SortBy-{{ section.id }}">
-                    {{ 'collections.sort_by' | t }}
-                  </label>
-                  <select
-                    class="collection-page__sort-select"
-                    name="sort_by"
-                    id="SortBy-{{ section.id }}"
-                    onchange="this.form.submit()"
-                  >
-                    {%- for option in collection.sort_options -%}
-                      <option
-                        value="{{ option.value }}"
-                        {% if option.value == sort_by %}
-                          selected
-                        {% endif %}
-                      >
-                        {{- option.name | escape -}}
-                      </option>
-                    {%- endfor -%}
-                  </select>
-                </div>
+              {%- liquid
+                assign filter_label_d = filter.label | downcase
+                assign is_availability = false
+                if filter_label_d contains 'disponib' or filter_label_d contains 'availab' or filter.param_name contains 'availability'
+                  assign is_availability = true
+                endif
 
-                {%- if enable_filters -%}
-                  {%- for filter in collection.filters -%}
-                    {%- if filter.type == 'price_range' -%}
-                      {%- continue -%}
-                    {%- endif -%}
+                assign visible_values = 0
+                if filter.type == 'list' or filter.type == 'boolean'
+                  for value in filter.values
+                    if value.active or value.count > 0
+                      assign visible_values = visible_values | plus: 1
+                    endif
+                  endfor
+                endif
+              -%}
 
+              {%- if is_availability -%}
+                {%- for value in filter.values -%}
+                  {%- liquid
+                    assign value_label_d = value.label | downcase
+                    assign is_in_stock = false
+                    if value_label_d contains 'existencia' or value_label_d contains 'stock' or value_label_d contains 'disponible' or value.value == '1' or value.value == 'true'
+                      assign is_in_stock = true
+                    endif
+                  -%}
+                  {%- if is_in_stock -%}
+                  {%- if value.active or value.count > 0 -%}
                     {%- liquid
-                      assign filter_has_visible = false
-                      if filter.type == 'list' or filter.type == 'boolean'
-                        for value in filter.values
-                          if value.active or value.count > 0
-                            assign filter_has_visible = true
-                            break
-                          endif
-                        endfor
-                      else
-                        assign filter_has_visible = true
+                      assign chip_url = value.url_to_add
+                      if value.active
+                        assign chip_url = value.url_to_remove
+                      endif
+                      if chip_url == blank
+                        assign chip_url = collection.url | append: '?sort_by=' | append: sort_by
                       endif
                     -%}
-
-                    {%- if filter_has_visible -%}
-                      <details class="collection-filters__group" open>
-                        <summary class="collection-filters__summary">{{ filter.label | escape }}</summary>
-
-                        {%- case filter.type -%}
-                          {%- when 'list', 'boolean' -%}
-                            <ul class="collection-filters__list" role="list">
-                              {%- for value in filter.values -%}
-                                {%- if value.active or value.count > 0 -%}
-                                  <li>
-                                    <label class="collection-filters__option">
-                                      <input
-                                        type="checkbox"
-                                        name="{{ value.param_name }}"
-                                        value="{{ value.value }}"
-                                        {% if value.active %}
-                                          checked
-                                        {% endif %}
-                                        onchange="this.form.submit()"
-                                      >
-                                      <span>{{ value.label | escape }}</span>
-                                      <span class="collection-filters__count">({{ value.count }})</span>
-                                    </label>
-                                  </li>
-                                {%- endif -%}
-                              {%- endfor -%}
-                            </ul>
-                        {%- endcase -%}
-                      </details>
+                    <a
+                      class="collection-chip{% if value.active %} is-active{% endif %}"
+                      href="{{ chip_url }}"
+                      {% if value.active %}
+                        aria-pressed="true"
+                      {% else %}
+                        aria-pressed="false"
+                      {% endif %}
+                    >
+                      {%- if value.active -%}
+                        <span class="collection-chip__dot" aria-hidden="true"></span>
+                      {%- endif -%}
+                      <span>{{ value.label | escape }} ({{ value.count }})</span>
+                    </a>
                     {%- endif -%}
-                  {%- endfor -%}
+                  {%- endif -%}
+                {%- endfor -%}
+              {%- elsif visible_values >= 2 -%}
+                {%- liquid
+                  assign show_extra = true
+                  if filter_label_d contains 'caracter'
+                    assign looks_material = false
+                    for value in filter.values
+                      assign value_label_d = value.label | downcase
+                      if value_label_d contains 'cart' or value_label_d contains 'sisal' or value_label_d contains 'tela' or value_label_d contains 'madera' or value_label_d contains 'material'
+                        assign looks_material = true
+                      endif
+                    endfor
+                    unless looks_material
+                      assign show_extra = false
+                    endunless
+                  endif
+                -%}
+                {%- if show_extra -%}
+                {%- for value in filter.values -%}
+                  {%- if value.active or value.count > 0 -%}
+                    {%- liquid
+                      assign chip_url = value.url_to_add
+                      if value.active
+                        assign chip_url = value.url_to_remove
+                      endif
+                      if chip_url == blank
+                        assign chip_url = collection.url | append: '?sort_by=' | append: sort_by
+                      endif
+                    -%}
+                    <a
+                      class="collection-chip{% if value.active %} is-active{% endif %}"
+                      href="{{ chip_url }}"
+                      {% if value.active %}
+                        aria-pressed="true"
+                      {% else %}
+                        aria-pressed="false"
+                      {% endif %}
+                    >
+                      {%- if value.active -%}
+                        <span class="collection-chip__dot" aria-hidden="true"></span>
+                      {%- endif -%}
+                      <span>{{ value.label | escape }} ({{ value.count }})</span>
+                    </a>
+                  {%- endif -%}
+                {%- endfor -%}
                 {%- endif -%}
-
-                <noscript>
-                  <button type="submit" class="button">{{ 'collections.apply_filters' | t }}</button>
-                </noscript>
-              </form>
-            </div>
-          </details>
-        </aside>
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        </nav>
 
         <div class="collection-page__results">
           {%- if collection.products.size == 0 -%}
@@ -147,7 +296,7 @@
           {%- else -%}
             <ul class="collection-page__grid" role="list">
               {%- for product in collection.products -%}
-                <li class="collection-page__item">
+                <li class="collection-page__item" style="--card-stagger: {{ forloop.index0 }}">
                   {% render 'product-card', product: product %}
                 </li>
               {%- endfor -%}
@@ -167,7 +316,7 @@
       </div>
     {%- endpaginate -%}
 
-    {%- if show_description and description_position == 'bottom' and collection.description != blank -%}
+    {%- if show_bottom_description -%}
       <div class="collection-page__description collection-page__description--bottom rte">
         {{ collection.description }}
       </div>

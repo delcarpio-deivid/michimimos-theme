@@ -1,5 +1,5 @@
 {%- comment -%}
-  FAQ tipográfico en PDP (pregunta + respuesta visibles; sin caja de acordeón).
+  FAQ en acordeón: primera pregunta abierta, el resto colapsada.
 {%- endcomment -%}
 
 {%- if section.blocks.size > 0 -%}
@@ -10,27 +10,72 @@
     endif
   -%}
 
-  <section class="product-faq" aria-labelledby="ProductFaqHeading-{{ section.id }}">
-    <div class="page-width product-faq__inner">
+  <section
+    class="product-faq"
+    data-product-presence
+    aria-labelledby="ProductFaqHeading-{{ section.id }}"
+  >
+    <div class="page-width product-page__inner">
+      <div class="product-page__stack">
+        <div class="product-page__faq">
       <h2 id="ProductFaqHeading-{{ section.id }}" class="product-faq__heading">
         {{ heading | escape }}
       </h2>
 
-      <div class="product-faq__list">
+      <div class="product-faq__list" data-faq-accordion>
         {%- for block in section.blocks -%}
           {%- liquid
             assign question = block.settings.question
             assign answer = block.settings.answer
+            assign item_id = 'Faq-' | append: section.id | append: '-' | append: block.id
+            assign panel_id = item_id | append: '-answer'
+            assign is_open = false
+            if forloop.first
+              assign is_open = true
+            endif
           -%}
           {%- if question != blank -%}
-            <div class="product-faq__item" {{ block.shopify_attributes }}>
-              <h3 class="product-faq__question">{{ question | escape }}</h3>
+            <div
+              class="product-faq__item{% if is_open %} is-open{% endif %}"
+              {{ block.shopify_attributes }}
+            >
+              <h3 class="product-faq__question">
+                <button
+                  type="button"
+                  class="product-faq__trigger"
+                  id="{{ item_id }}"
+                  data-faq-trigger
+                  aria-expanded="{% if is_open %}true{% else %}false{% endif %}"
+                  aria-controls="{{ panel_id }}"
+                >
+                  <span class="product-faq__q-main">
+                    <span class="product-faq__dot" aria-hidden="true"></span>
+                    <span>{{ question | escape }}</span>
+                  </span>
+                  <span class="product-faq__icon" aria-hidden="true">+</span>
+                </button>
+              </h3>
               {%- if answer != blank -%}
-                <div class="product-faq__answer rte">{{ answer }}</div>
+                <div
+                  id="{{ panel_id }}"
+                  class="product-faq__answer rte"
+                  role="region"
+                  aria-labelledby="{{ item_id }}"
+                  {% unless is_open %}
+                    hidden
+                    aria-hidden="true"
+                  {% else %}
+                    aria-hidden="false"
+                  {% endunless %}
+                >
+                  {{ answer }}
+                </div>
               {%- endif -%}
             </div>
           {%- endif -%}
         {%- endfor -%}
+      </div>
+        </div>
       </div>
     </div>
   </section>
@@ -58,7 +103,7 @@
           "type": "text",
           "id": "question",
           "label": "t:sections.product_faq.blocks.faq_item.settings.question.label",
-          "default": "¿Cuánto tarda el envío a Chile o Perú?"
+          "default": "¿Cuánto tarda el envío a Chile?"
         },
         {
           "type": "richtext",
@@ -76,7 +121,7 @@
         {
           "type": "faq_item",
           "settings": {
-            "question": "¿Cuánto tarda el envío a Chile o Perú?",
+            "question": "¿Cuánto tarda el envío a Chile?",
             "answer": "<p>Te contamos el plazo estimado en la ficha cuando esté disponible. Si no lo ves, escríbenos y te orientamos con calma según tu ciudad.</p>"
           }
         },
@@ -91,7 +136,7 @@
           "type": "faq_item",
           "settings": {
             "question": "¿Puedo devolver el producto si no encaja en casa?",
-            "answer": "<p>Sí: revisa la política de devoluciones en el pie de página. Queremos que te sientas tranquilo al elegir.</p>"
+            "answer": "<p>Sí. En Chile tienes 10 días de retracto desde que llega, y también cubrimos fallas. Ábrelo en el pie o <a href=\"#devoluciones\">lee la política de devoluciones</a>.</p>"
           }
         }
       ]

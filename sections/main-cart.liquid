@@ -1,36 +1,41 @@
 {%- comment -%}
-  Página de carrito: cantidades, quitar, subtotal, checkout. Vacío con tono cercano.
+  Página de carrito: mat de foto, stepper, resumen en card beige.
 {%- endcomment -%}
-
-{%- liquid
-  assign rascadores = collections['rascadores']
-  if rascadores != blank
-    assign empty_cta_url = rascadores.url
-  else
-    assign empty_cta_url = routes.collections_url
-  endif
--%}
 
 <section class="main-cart" aria-labelledby="CartHeading-{{ section.id }}">
   <div class="page-width">
     <h1 id="CartHeading-{{ section.id }}">{{ 'cart.title' | t }}</h1>
 
+    {%- assign cart_keys = cart.items | map: 'key' | join: '|' -%}
+    <div
+      data-cart-page
+      data-keys="{{ cart_keys | escape }}"
+      data-money-format="{{ shop.money_format | escape }}"
+      data-currency="{{ cart.currency.iso_code }}"
+    >
     {%- if cart.item_count == 0 -%}
-      <div class="main-cart__empty">
-        <p>{{ 'cart.empty' | t }}</p>
-        <a class="button button--secondary" href="{{ empty_cta_url }}">
-          {{ 'cart.empty_cta' | t }}
-        </a>
-      </div>
+      {% render 'cart-empty' %}
     {%- else -%}
-      <form action="{{ routes.cart_url }}" method="post" id="cart" class="main-cart__form">
+      <form
+        action="{{ routes.cart_url }}"
+        method="post"
+        id="cart"
+        class="main-cart__form"
+        data-money-format="{{ shop.money_format | escape }}"
+        data-currency="{{ cart.currency.iso_code }}"
+      >
         <ul class="main-cart__list" role="list">
           {%- for item in cart.items -%}
             {%- liquid
               assign img_alt = item.image.alt | default: item.product.title
-              assign qty_id = item.index | plus: 1
+              assign qty_id = 'CartPageQty-' | append: forloop.index
             -%}
-            <li class="main-cart__item">
+            <li
+              class="main-cart__item"
+              data-line-key="{{ item.key | escape }}"
+              data-unit-price="{{ item.final_price }}"
+              data-qty-committed="{{ item.quantity }}"
+            >
               {%- if item.image -%}
                 <a href="{{ item.url }}" class="main-cart__thumb">
                   {{
@@ -38,11 +43,11 @@
                     | image_url: width: 240
                     | image_tag:
                       loading: 'lazy',
-                      widths: '120, 240',
-                      sizes: '120px',
+                      widths: '160, 240',
+                      sizes: '80px',
                       alt: img_alt,
-                      width: 120,
-                      height: 120
+                      width: 80,
+                      height: 80
                   }}
                 </a>
               {%- endif -%}
@@ -54,7 +59,7 @@
                 {%- unless item.product.has_only_default_variant -%}
                   <p class="main-cart__item-variant">{{ item.variant.title | escape }}</p>
                 {%- endunless -%}
-                <p class="main-cart__item-line-price">{{ item.final_line_price | money }}</p>
+                <p class="main-cart__item-line-price" data-line-price>{{ item.final_line_price | money }}</p>
                 <a
                   href="{{ item.url_to_remove }}"
                   class="main-cart__remove"
@@ -64,19 +69,13 @@
                 </a>
               </div>
 
-              <div class="main-cart__qty">
-                <label class="visually-hidden" for="Quantity-{{ qty_id }}">
-                  {{ 'cart.quantity' | t }} — {{ item.product.title | escape }}
-                </label>
-                <input
-                  id="Quantity-{{ qty_id }}"
-                  type="number"
-                  name="updates[]"
-                  value="{{ item.quantity }}"
-                  min="0"
-                  inputmode="numeric"
-                >
-              </div>
+              {% render 'qty-stepper',
+                input_id: qty_id,
+                input_name: 'updates[]',
+                value: item.quantity,
+                product_title: item.product.title,
+                live: true
+              %}
             </li>
           {%- endfor -%}
         </ul>
@@ -84,13 +83,13 @@
         <div class="main-cart__summary">
           <p class="main-cart__subtotal">
             <span>{{ 'cart.subtotal' | t }}</span>
-            <strong>{{ cart.total_price | money_with_currency }}</strong>
+            <strong data-cart-subtotal data-with-currency>{{ cart.total_price | money_with_currency }}</strong>
           </p>
           <div class="main-cart__actions">
-            <button type="submit" name="update" class="button button--secondary">
+            <button type="submit" name="update" class="button button--secondary button--pill main-cart__update" data-cta-press>
               {{ 'cart.update' | t }}
             </button>
-            <button type="submit" name="checkout" class="button">
+            <button type="submit" name="checkout" class="button button--pill" data-cta-press>
               {{ 'cart.checkout' | t }}
             </button>
           </div>
@@ -98,6 +97,7 @@
         </div>
       </form>
     {%- endif -%}
+    </div>
   </div>
 </section>
 

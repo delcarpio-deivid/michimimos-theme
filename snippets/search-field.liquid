@@ -1,0 +1,59 @@
+{%- doc -%}
+  Campo de búsqueda con panel predictivo. Misma píldora en el header y en /search.
+  @param {string} input_id
+  @param {string} form_class
+  @param {string} [terms]
+{%- enddoc -%}
+
+<form
+  class="{{ form_class }}"
+  action="{{ routes.search_url }}"
+  method="get"
+  role="search"
+  data-predictive-search
+  data-predictive-url="{{ routes.predictive_search_url }}"
+  data-status-loading="{{ 'general.search.loading' | t | escape }}"
+  data-status-one="{{ 'general.search.suggestions_one' | t | escape }}"
+  data-status-other="{{ 'general.search.suggestions_other' | t | escape }}"
+  data-status-empty="{{ 'general.search.status_empty' | t | escape }}"
+>
+  <label class="visually-hidden" for="{{ input_id }}">{{ 'header.search' | t }}</label>
+  <div class="search-field">
+    <input
+      id="{{ input_id }}"
+      class="search-field__input"
+      type="search"
+      name="q"
+      value="{{ terms | escape }}"
+      placeholder="{{ 'general.search.placeholder' | t | escape }}"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="search"
+      role="combobox"
+      aria-expanded="false"
+      aria-autocomplete="list"
+      aria-controls="PredictiveList-{{ input_id }}"
+      aria-haspopup="listbox"
+      data-predictive-input
+    >
+    <input type="hidden" name="options[prefix]" value="last">
+    <button type="submit" class="search-field__submit" aria-label="{{ 'general.search.submit' | t }}">
+      <svg class="search-field__icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+  <div class="predictive-panel" hidden data-predictive-panel>
+    <p class="predictive-panel__pending" hidden data-predictive-pending></p>
+    <div
+      id="PredictiveList-{{ input_id }}"
+      class="predictive-panel__results"
+      role="listbox"
+      data-predictive-listbox
+    ></div>
+  </div>
+  <div class="visually-hidden" role="status" data-predictive-status></div>
+</form>

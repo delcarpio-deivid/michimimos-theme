@@ -1,0 +1,49 @@
+{%- doc -%}
+  Overlay nativo de política legal.
+  @param {string} policy - terms | returns
+{%- enddoc -%}
+
+{%- liquid
+  if policy == 'returns'
+    assign dialog_id = 'LegalDialog-returns'
+    assign title_id = 'LegalDialogTitle-returns'
+    assign title_key = 'footer.legal.returns_title'
+    assign hash = 'devoluciones'
+  else
+    assign dialog_id = 'LegalDialog-terms'
+    assign title_id = 'LegalDialogTitle-terms'
+    assign title_key = 'footer.legal.terms_title'
+    assign hash = 'terminos'
+  endif
+-%}
+
+<dialog
+  id="{{ dialog_id }}"
+  class="legal-dialog"
+  data-legal-dialog
+  data-legal-policy="{{ policy | escape }}"
+  data-legal-hash="{{ hash }}"
+  aria-labelledby="{{ title_id }}"
+  aria-modal="true"
+>
+  <div class="legal-dialog__panel">
+    <div class="legal-dialog__header">
+      <h2 id="{{ title_id }}" class="legal-dialog__title">{{ title_key | t }}</h2>
+      <button
+        type="button"
+        class="legal-dialog__close"
+        data-legal-close
+        aria-label="{{ 'accessibility.close' | t }}"
+      >
+        <span class="legal-dialog__close-label">{{ 'accessibility.close' | t }}</span>
+      </button>
+    </div>
+    <div class="legal-dialog__body rte" tabindex="0">
+      {%- if policy == 'returns' -%}
+        {% render 'legal-returns-chile' %}
+      {%- else -%}
+        {% render 'legal-terms-chile' %}
+      {%- endif -%}
+    </div>
+  </div>
+</dialog>

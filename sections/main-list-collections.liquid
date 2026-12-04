@@ -1,5 +1,6 @@
 {%- comment -%}
   Hub de productos: 5 paneles canónicos. El panel entero va a la colección.
+  Presence alineada al hero (data-hub-presence); nav/footer sin cambios.
 {%- endcomment -%}
 
 {%- liquid
@@ -13,14 +14,20 @@
   endif
 -%}
 
-<section class="products-hub" aria-labelledby="ListCollectionsHeading-{{ section.id }}">
+<section
+  class="products-hub"
+  data-hub-presence
+  aria-labelledby="ListCollectionsHeading-{{ section.id }}"
+>
   <div class="page-width products-hub__inner">
     <header class="products-hub__header">
-      <h1 id="ListCollectionsHeading-{{ section.id }}" class="products-hub__heading">
-        {{ heading | escape }}
-      </h1>
+      <div class="products-hub__title-block">
+        <h1 id="ListCollectionsHeading-{{ section.id }}" class="products-hub__heading">
+          {{ heading | escape }}
+        </h1>
+        <span class="products-hub__accent-rule" aria-hidden="true"></span>
+      </div>
       {%- if subtext != blank -%}
-        <span class="products-hub__rule" aria-hidden="true"></span>
         <p class="products-hub__subtext">{{ subtext | escape }}</p>
       {%- endif -%}
     </header>

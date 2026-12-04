@@ -1,62 +1,137 @@
 {%- comment -%}
-  Búsqueda: H1, formulario claro, resultados tipográficos.
+  Búsqueda: mismo campo que el header, chips de categoría y grilla de colección.
+  Las sugerencias al escribir viven en sections/predictive-search.liquid.
 {%- endcomment -%}
 
-<section class="search-page" aria-labelledby="SearchHeading-{{ section.id }}">
+{%- liquid
+  assign spotlight = collections['rascadores']
+  if spotlight == blank or spotlight.products_count == 0
+    assign spotlight = collections['camas']
+  endif
+  if spotlight == blank or spotlight.products_count == 0
+    assign spotlight = collections['all']
+  endif
+
+  assign search_ready = false
+  if search.performed and search.terms != blank
+    assign search_ready = true
+  endif
+-%}
+
+<section class="search-page" data-search-presence aria-labelledby="SearchHeading-{{ section.id }}">
   <div class="page-width search-page__inner">
     <header class="search-page__header">
       <h1 id="SearchHeading-{{ section.id }}" class="search-page__title">
-        {{ 'general.search.title' | t }}
+        {%- if search_ready -%}
+          {{ 'general.search.results_title' | t: terms: search.terms }}
+        {%- else -%}
+          {{ 'general.search.prompt' | t }}
+        {%- endif -%}
       </h1>
+      {%- unless search_ready -%}
+        <p class="search-page__lead">{{ 'general.search.lead' | t }}</p>
+      {%- endunless -%}
     </header>
 
-    <form class="search-page__form" action="{{ routes.search_url }}" method="get" role="search">
-      <label class="search-page__label" for="SearchInput-{{ section.id }}">
-        {{ 'general.search.placeholder' | t }}
-      </label>
-      <div class="search-page__row">
-        <input
-          id="SearchInput-{{ section.id }}"
-          class="search-page__input"
-          type="search"
-          name="q"
-          value="{{ search.terms | escape }}"
-          placeholder="{{ 'general.search.placeholder' | t }}"
-          autocomplete="off"
-        >
-        <button type="submit" class="button">{{ 'general.search.submit' | t }}</button>
-      </div>
-    </form>
+    {%- assign search_input_id = 'SearchInput-' | append: section.id -%}
+    {% render 'search-field',
+      input_id: search_input_id,
+      form_class: 'search-page__form',
+      terms: search.terms
+    %}
 
-    {%- if search.performed -%}
+    {%- if search_ready -%}
       {%- if search.results_count == 0 -%}
-        <p class="search-page__empty">
-          {{ 'general.search.no_results' | t: terms: search.terms }}
-        </p>
+        <div class="search-page__empty">
+          <p class="search-page__empty-text">
+            {{ 'general.search.no_results' | t: terms: search.terms }}
+          </p>
+          <p class="search-page__hint">{{ 'general.search.empty_hint' | t }}</p>
+          <nav class="search-page__browse" aria-label="{{ 'general.search.browse_label' | t }}">
+            {% render 'canonical-categories', item_style: 'chip', list_class: 'collection-chips search-page__chips' %}
+          </nav>
+        </div>
       {%- else -%}
+        <p class="search-page__count">
+          {{ 'general.search.results_count' | t: count: search.results_count }}
+        </p>
         {%- paginate search.results by 12 -%}
-          <ul class="search-page__list" role="list">
-            {%- for item in search.results -%}
-              <li class="search-page__item">
+          {%- liquid
+            assign shown_products = 0
+            assign shown_other = 0
+            for item in search.results
+              if item.object_type == 'product'
+                assign shown_products = shown_products | plus: 1
+              else
+                assign shown_other = shown_other | plus: 1
+              endif
+            endfor
+          -%}
+
+          {%- if shown_products > 0 -%}
+            <h2 class="visually-hidden">{{ 'general.search.groups.products' | t }}</h2>
+            <ul class="collection-page__grid search-page__grid" role="list">
+              {%- for item in search.results -%}
                 {%- if item.object_type == 'product' -%}
-                  {% render 'product-card', product: item %}
-                {%- else -%}
-                  <a class="search-page__link" href="{{ item.url }}">
-                    <span class="search-page__link-title">{{ item.title | escape }}</span>
-                    {%- if item.object_type != blank -%}
-                      <span class="search-page__link-type">{{ item.object_type | escape }}</span>
-                    {%- endif -%}
-                  </a>
+                  <li class="collection-page__item" style="--card-stagger: {{ forloop.index0 }}">
+                    {% render 'product-card', product: item %}
+                  </li>
                 {%- endif -%}
-              </li>
-            {%- endfor -%}
-          </ul>
+              {%- endfor -%}
+            </ul>
+          {%- endif -%}
+
+          {%- if shown_other > 0 -%}
+            <h2 class="search-page__subhead">{{ 'general.search.also' | t }}</h2>
+            <ul class="search-page__also" role="list">
+              {%- for item in search.results -%}
+                {%- unless item.object_type == 'product' -%}
+                  {%- liquid
+                    assign type_label = ''
+                    case item.object_type
+                      when 'article'
+                        assign type_label = 'general.search.type_article' | t
+                      when 'page'
+                        assign type_label = 'general.search.type_page' | t
+                      when 'collection'
+                        assign type_label = 'general.search.type_collection' | t
+                    endcase
+                  -%}
+                  <li style="--card-stagger: {{ forloop.index0 }}">
+                    <a class="search-page__also-link" href="{{ item.url }}">
+                      <span class="search-page__also-title">{{ item.title | escape }}</span>
+                      {%- if type_label != blank -%}
+                        <span class="search-page__also-type">{{ type_label }}</span>
+                      {%- endif -%}
+                    </a>
+                  </li>
+                {%- endunless -%}
+              {%- endfor -%}
+            </ul>
+          {%- endif -%}
+
           {%- if paginate.pages > 1 -%}
-            <nav class="search-page__pagination" aria-label="{{ 'general.search.title' | t }}">
+            <nav class="collection-page__pagination" aria-label="{{ 'general.search.title' | t }}">
               {{ paginate | default_pagination }}
             </nav>
           {%- endif -%}
         {%- endpaginate -%}
+      {%- endif -%}
+    {%- else -%}
+      <nav class="search-page__browse" aria-label="{{ 'general.search.browse_label' | t }}">
+        <p class="search-page__hint">{{ 'general.search.browse' | t }}</p>
+        {% render 'canonical-categories', item_style: 'chip', list_class: 'collection-chips search-page__chips' %}
+      </nav>
+
+      {%- if spotlight != blank and spotlight.products_count > 0 -%}
+        <h2 class="search-page__subhead">{{ 'general.search.spotlight' | t }}</h2>
+        <ul class="collection-page__grid search-page__grid" role="list">
+          {%- for product in spotlight.products limit: 4 -%}
+            <li class="collection-page__item" style="--card-stagger: {{ forloop.index0 }}">
+              {% render 'product-card', product: product %}
+            </li>
+          {%- endfor -%}
+        </ul>
       {%- endif -%}
     {%- endif -%}
   </div>
