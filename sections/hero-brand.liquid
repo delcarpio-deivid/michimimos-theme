@@ -1,5 +1,6 @@
 {%- comment -%}
-  Home hero: una composición above-the-fold (marca + H1 + frase + CTA + visual full-bleed).
+  Home hero mostrador: full-bleed carousel + ficha de experto (una pieza por necesidad).
+  Slides asset hero-slide-*; binding automático al primer producto de cada colección canónica.
 {%- endcomment -%}
 
 {%- liquid
@@ -8,106 +9,461 @@
     assign heading = 'home.hero.heading' | t
   endif
 
-  assign text = section.settings.text
-  if text == blank
-    assign text = 'home.hero.text' | t
-  endif
-
-  assign cta_label = section.settings.cta_label
-  if cta_label == blank
-    assign cta_label = 'home.hero.cta' | t
-  endif
-
-  assign cta_url = routes.collections_url
-  if section.settings.collection != blank
-    assign cta_url = section.settings.collection.url
-  endif
-
-  assign secondary_label = section.settings.secondary_label
-  assign secondary_url = blank
-  if section.settings.secondary_page != blank
-    assign secondary_url = section.settings.secondary_page.url
-  elsif section.settings.secondary_link != blank
-    assign secondary_url = section.settings.secondary_link
-  endif
-
-  assign default_hero_asset = 'fondodepantallamichimimos.png'
-  assign has_image = false
-  if section.settings.image != blank
-    assign has_image = true
-  elsif default_hero_asset != blank
-    assign has_image = true
-  endif
-
-  assign use_default_hero_asset = false
-  if section.settings.image == blank and default_hero_asset != blank
-    assign use_default_hero_asset = true
-  endif
-
-  assign overlay_pct = section.settings.overlay_opacity | default: 40
+  assign overlay_pct = section.settings.overlay_opacity | default: 55
   assign overlay = overlay_pct | times: 0.01
   assign align = section.settings.text_alignment | default: 'left'
+  assign interval_ms = section.settings.autoplay_seconds | default: 10 | times: 1000
+
+  assign col_rascar = collections['rascadores']
+  assign col_descansar = collections['camas']
+  assign col_beber = collections['fuentes-de-agua']
+  if col_beber == blank
+    assign col_beber = collections['fuentes']
+  endif
+
+  assign product_rascar = blank
+  assign product_descansar = blank
+  assign product_beber = blank
+
+  if col_rascar != blank and col_rascar.products_count > 0
+    assign product_rascar = col_rascar.products.first
+  endif
+  if col_descansar != blank and col_descansar.products_count > 0
+    assign product_descansar = col_descansar.products.first
+  endif
+  if col_beber != blank and col_beber.products_count > 0
+    assign product_beber = col_beber.products.first
+  endif
+
+  assign has_mostrador = false
+  if product_rascar != blank or product_descansar != blank or product_beber != blank
+    assign has_mostrador = true
+  endif
+
+  assign use_asset_slides = true
+  assign custom_slide_count = 0
+  for block in section.blocks
+    if block.type == 'slide' and block.settings.image != blank
+      assign custom_slide_count = custom_slide_count | plus: 1
+    endif
+  endfor
+  if custom_slide_count > 0
+    assign use_asset_slides = false
+  endif
+
+  assign slide_count = 0
+  if use_asset_slides
+    assign slide_count = 5
+  else
+    assign slide_count = custom_slide_count
+  endif
+
+  assign fallback_cta_label = section.settings.cta_label
+  if fallback_cta_label == blank
+    assign fallback_cta_label = 'home.hero.cta' | t
+  endif
+  assign fallback_cta_url = routes.collections_url
+  if section.settings.collection != blank
+    assign fallback_cta_url = section.settings.collection.url
+  endif
+
+  assign money_format = shop.money_format
 -%}
 
 <section
-  class="hero-brand{% if has_image %} hero-brand--media{% endif %} hero-brand--align-{{ align }}"
+  class="hero-brand hero-brand--v3 hero-brand--media hero-brand--align-{{ align }}{% if has_mostrador %} hero-brand--mostrador{% endif %}"
+  data-hero-presence
+  {% if has_mostrador %}
+    data-hero-mostrador
+    data-money-format="{{ money_format | escape }}"
+  {% endif %}
+  {% if slide_count > 1 %}
+    data-hero-carousel
+    data-hero-interval="{{ interval_ms }}"
+  {% endif %}
   aria-labelledby="HeroHeading-{{ section.id }}"
 >
-  {%- if has_image -%}
-    <div class="hero-brand__media" aria-hidden="true">
-      {%- if use_default_hero_asset -%}
-        <img
-          class="hero-brand__image"
-          src="{{ default_hero_asset | asset_url }}"
-          alt=""
-          width="1672"
-          height="941"
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
-        >
-      {%- else -%}
-        {{
-          section.settings.image
-          | image_url: width: 2400
-          | image_tag:
-            class: 'hero-brand__image',
-            widths: '750, 1100, 1500, 1780, 2000, 2400',
-            sizes: '100vw',
-            loading: 'eager',
-            fetchpriority: 'high',
-            alt: section.settings.image.alt
-        }}
-      {%- endif -%}
-      <div
-        class="hero-brand__overlay"
-        style="--hero-overlay: {{ overlay }};"
-      ></div>
-    </div>
-  {%- endif -%}
+  <div class="hero-brand__media" aria-hidden="true">
+    {%- comment -%}
+      Carrusel canónico: siempre las 5 placas asset (no depender del stock).
+      data-need sincroniza el mostrador cuando hay producto; si no, el JS cae al primer need disponible.
+    {%- endcomment -%}
+    {%- if use_asset_slides -%}
+      <img
+        class="hero-brand__image is-active"
+        src="{{ 'hero-slide-01-siesta-rascador.png' | asset_url }}"
+        alt=""
+        width="1672"
+        height="941"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+        data-hero-slide
+        data-need="rascar"
+      >
+      <img
+        class="hero-brand__image"
+        src="{{ 'hero-slide-02-fuente-mesa.png' | asset_url }}"
+        alt=""
+        width="1672"
+        height="941"
+        loading="lazy"
+        decoding="async"
+        data-hero-slide
+        data-need="beber"
+      >
+      <img
+        class="hero-brand__image"
+        src="{{ 'hero-slide-03-fuente-ventana.png' | asset_url }}"
+        alt=""
+        width="1672"
+        height="941"
+        loading="lazy"
+        decoding="async"
+        data-hero-slide
+        data-need="beber"
+      >
+      <img
+        class="hero-brand__image"
+        src="{{ 'hero-slide-04-cama-nido.png' | asset_url }}"
+        alt=""
+        width="1672"
+        height="941"
+        loading="lazy"
+        decoding="async"
+        data-hero-slide
+        data-need="descansar"
+      >
+      <img
+        class="hero-brand__image"
+        src="{{ 'hero-slide-05-juego-juguete.jpg' | asset_url }}"
+        alt=""
+        width="1376"
+        height="768"
+        loading="lazy"
+        decoding="async"
+        data-hero-slide
+        data-need="rascar"
+      >
+    {%- else -%}
+      {%- assign slide_i = 0 -%}
+      {%- assign need_cycle = 'rascar,beber,descansar' | split: ',' -%}
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'slide' and block.settings.image != blank -%}
+          {%- liquid
+            if slide_i == 0
+              assign slide_class = 'hero-brand__image is-active'
+              assign slide_loading = 'eager'
+            else
+              assign slide_class = 'hero-brand__image'
+              assign slide_loading = 'lazy'
+            endif
+            assign need_i = slide_i | modulo: 3
+            assign slide_need = need_cycle[need_i]
+            if slide_need == 'rascar' and product_rascar == blank
+              if product_beber != blank
+                assign slide_need = 'beber'
+              elsif product_descansar != blank
+                assign slide_need = 'descansar'
+              endif
+            elsif slide_need == 'beber' and product_beber == blank
+              if product_rascar != blank
+                assign slide_need = 'rascar'
+              elsif product_descansar != blank
+                assign slide_need = 'descansar'
+              endif
+            elsif slide_need == 'descansar' and product_descansar == blank
+              if product_rascar != blank
+                assign slide_need = 'rascar'
+              elsif product_beber != blank
+                assign slide_need = 'beber'
+              endif
+            endif
+          -%}
+          {{
+            block.settings.image
+            | image_url: width: 2400
+            | image_tag:
+              class: slide_class,
+              widths: '750, 1100, 1500, 1780, 2000, 2400',
+              sizes: '100vw',
+              loading: slide_loading,
+              alt: block.settings.image.alt,
+              data-hero-slide: true,
+              data-need: slide_need
+          }}
+          {%- assign slide_i = slide_i | plus: 1 -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+    <div
+      class="hero-brand__overlay"
+      style="--hero-overlay: {{ overlay }};"
+    ></div>
+  </div>
 
   <div class="page-width hero-brand__inner">
-    <div class="hero-brand__brand">
-      {% render 'logo', variant: 'lockup', class: 'logo hero-brand__logo' %}
-    </div>
-
     <h1 id="HeroHeading-{{ section.id }}" class="hero-brand__heading">
       {{ heading | escape }}
     </h1>
 
-    <p class="hero-brand__text">{{ text | escape }}</p>
+    <span class="hero-brand__accent-rule" aria-hidden="true"></span>
 
-    <div class="hero-brand__actions">
-      <a class="button hero-brand__cta" href="{{ cta_url }}">
-        {{ cta_label | escape }}
-      </a>
-      {%- if secondary_label != blank and secondary_url != blank -%}
-        <a class="button button--secondary hero-brand__cta-secondary" href="{{ secondary_url }}">
-          {{ secondary_label | escape }}
+    {%- if has_mostrador -%}
+      {%- liquid
+        assign initial_need = 'rascar'
+        if product_rascar == blank
+          if product_beber != blank
+            assign initial_need = 'beber'
+          elsif product_descansar != blank
+            assign initial_need = 'descansar'
+          endif
+        endif
+
+        case initial_need
+          when 'beber'
+            assign initial_product = product_beber
+            assign initial_reason = 'list_collections.categories.fuentes_agua.description' | t
+            assign initial_col_url = col_beber.url
+            assign initial_col_label = 'home.hero.view_collection.beber' | t
+            assign chip_label = 'home.hero.needs.beber' | t
+          when 'descansar'
+            assign initial_product = product_descansar
+            assign initial_reason = 'list_collections.categories.camas.description' | t
+            assign initial_col_url = col_descansar.url
+            assign initial_col_label = 'home.hero.view_collection.descansar' | t
+            assign chip_label = 'home.hero.needs.descansar' | t
+          else
+            assign initial_product = product_rascar
+            assign initial_reason = 'list_collections.categories.rascadores.description' | t
+            assign initial_col_url = col_rascar.url
+            assign initial_col_label = 'home.hero.view_collection.rascar' | t
+            assign chip_label = 'home.hero.needs.rascar' | t
+        endcase
+
+        assign initial_variant = initial_product.selected_or_first_available_variant
+      -%}
+
+      <div class="hero-brand__pick" data-hero-pick>
+        <div class="hero-brand__chips" role="group" aria-label="{{ 'home.hero.needs_label' | t | escape }}" data-hero-chips>
+          {%- if product_rascar != blank -%}
+            <button
+              type="button"
+              class="hero-brand__chip{% if initial_need == 'rascar' %} is-active{% endif %}"
+              data-hero-chip
+              data-need="rascar"
+              aria-pressed="{% if initial_need == 'rascar' %}true{% else %}false{% endif %}"
+              aria-label="{{ 'home.hero.needs.rascar' | t | escape }}: {{ product_rascar.title | escape }}"
+            >
+              {{ 'home.hero.needs.rascar' | t }}
+            </button>
+          {%- endif -%}
+          {%- if product_descansar != blank -%}
+            <button
+              type="button"
+              class="hero-brand__chip{% if initial_need == 'descansar' %} is-active{% endif %}"
+              data-hero-chip
+              data-need="descansar"
+              aria-pressed="{% if initial_need == 'descansar' %}true{% else %}false{% endif %}"
+              aria-label="{{ 'home.hero.needs.descansar' | t | escape }}: {{ product_descansar.title | escape }}"
+            >
+              {{ 'home.hero.needs.descansar' | t }}
+            </button>
+          {%- endif -%}
+          {%- if product_beber != blank -%}
+            <button
+              type="button"
+              class="hero-brand__chip{% if initial_need == 'beber' %} is-active{% endif %}"
+              data-hero-chip
+              data-need="beber"
+              aria-pressed="{% if initial_need == 'beber' %}true{% else %}false{% endif %}"
+              aria-label="{{ 'home.hero.needs.beber' | t | escape }}: {{ product_beber.title | escape }}"
+            >
+              {{ 'home.hero.needs.beber' | t }}
+            </button>
+          {%- endif -%}
+        </div>
+
+        <div class="hero-brand__pick-body" data-hero-pick-body>
+          <p class="hero-brand__need-label visually-hidden" data-hero-need-label>{{ chip_label | escape }}</p>
+          <a class="hero-brand__product-title" href="{{ initial_product.url }}" data-hero-title>
+            {{ initial_product.title | escape }}
+          </a>
+          <p class="hero-brand__reason" data-hero-reason>{{ initial_reason | escape }}</p>
+          <p class="hero-brand__price">
+            <span class="visually-hidden">{{ 'products.price' | t }}</span>
+            <span data-hero-price>{{ initial_variant.price | money }}</span>
+          </p>
+        </div>
+
+        <div class="hero-brand__actions">
+          <form data-hero-atc-form>
+            <input type="hidden" name="id" value="{{ initial_variant.id }}" data-hero-variant-id>
+            <button
+              type="submit"
+              class="button button--pill hero-brand__cta"
+              data-cta-press
+              data-hero-atc
+              {% unless initial_variant.available %}
+                disabled
+              {% endunless %}
+            >
+              <span data-hero-atc-text>
+                {%- if initial_variant.available -%}
+                  {{ 'products.add_to_cart' | t }}
+                {%- else -%}
+                  {{ 'products.sold_out' | t }}
+                {%- endif -%}
+              </span>
+            </button>
+          </form>
+          <a class="hero-brand__link-secondary" href="{{ initial_col_url }}" data-hero-collection-link>
+            {{ initial_col_label | escape }}
+          </a>
+        </div>
+
+        <p
+          class="hero-brand__atc-status"
+          data-hero-atc-status
+          data-label-adding="{{ 'products.adding' | t | escape }}"
+          data-label-added="{{ 'products.added' | t | escape }}"
+          data-label-error="{{ 'products.add_error' | t | escape }}"
+          data-label-add="{{ 'products.add_to_cart' | t | escape }}"
+          data-label-sold="{{ 'products.sold_out' | t | escape }}"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></p>
+      </div>
+
+      <script type="application/json" data-hero-picks>
+        {
+          {%- if product_rascar != blank -%}
+            {%- liquid
+              assign v = product_rascar.selected_or_first_available_variant
+              assign reason = 'list_collections.categories.rascadores.description' | t
+              assign view_label = 'home.hero.view_collection.rascar' | t
+              assign need_label = 'home.hero.needs.rascar' | t
+            -%}
+            "rascar":{"title":{{ product_rascar.title | json }},"reason":{{ reason | json }},"needLabel":{{ need_label | json }},"price":{{ v.price }},"priceFormatted":{{ v.price | money | json }},"variantId":{{ v.id }},"available":{{ v.available | json }},"url":{{ product_rascar.url | json }},"collectionUrl":{{ col_rascar.url | json }},"collectionLabel":{{ view_label | json }}}{% if product_descansar != blank or product_beber != blank %},{% endif %}
+          {%- endif -%}
+          {%- if product_descansar != blank -%}
+            {%- liquid
+              assign v = product_descansar.selected_or_first_available_variant
+              assign reason = 'list_collections.categories.camas.description' | t
+              assign view_label = 'home.hero.view_collection.descansar' | t
+              assign need_label = 'home.hero.needs.descansar' | t
+            -%}
+            "descansar":{"title":{{ product_descansar.title | json }},"reason":{{ reason | json }},"needLabel":{{ need_label | json }},"price":{{ v.price }},"priceFormatted":{{ v.price | money | json }},"variantId":{{ v.id }},"available":{{ v.available | json }},"url":{{ product_descansar.url | json }},"collectionUrl":{{ col_descansar.url | json }},"collectionLabel":{{ view_label | json }}}{% if product_beber != blank %},{% endif %}
+          {%- endif -%}
+          {%- if product_beber != blank -%}
+            {%- liquid
+              assign v = product_beber.selected_or_first_available_variant
+              assign reason = 'list_collections.categories.fuentes_agua.description' | t
+              assign view_label = 'home.hero.view_collection.beber' | t
+              assign need_label = 'home.hero.needs.beber' | t
+            -%}
+            "beber":{"title":{{ product_beber.title | json }},"reason":{{ reason | json }},"needLabel":{{ need_label | json }},"price":{{ v.price }},"priceFormatted":{{ v.price | money | json }},"variantId":{{ v.id }},"available":{{ v.available | json }},"url":{{ product_beber.url | json }},"collectionUrl":{{ col_beber.url | json }},"collectionLabel":{{ view_label | json }}}
+          {%- endif -%}
+        }
+      </script>
+    {%- else -%}
+      {%- liquid
+        assign text = section.settings.text
+        if text == blank
+          assign text = 'home.hero.text' | t
+        endif
+      -%}
+      <p class="hero-brand__text">{{ text | escape }}</p>
+      <div class="hero-brand__actions">
+        <a class="button button--pill hero-brand__cta" href="{{ fallback_cta_url }}" data-cta-press>
+          {{ fallback_cta_label | escape }}
+          <span class="hero-brand__cta-arrow" aria-hidden="true">→</span>
         </a>
-      {%- endif -%}
-    </div>
+      </div>
+    {%- endif -%}
   </div>
+
+  {% render 'hero-trust-dock', section: section %}
+
+  {%- if slide_count > 1 -%}
+    <script>
+      (function () {
+        var hero = document.currentScript && document.currentScript.closest
+          ? document.currentScript.closest('[data-hero-carousel]')
+          : document.querySelector('[data-hero-carousel]');
+        if (!hero || hero.hasAttribute('data-hero-start')) return;
+        var slides = hero.querySelectorAll('[data-hero-slide]');
+        if (slides.length < 2) return;
+        var index = Math.floor(Math.random() * slides.length);
+        hero.classList.add('is-carousel-boot');
+        for (var i = 0; i < slides.length; i++) {
+          if (i === index) {
+            slides[i].classList.add('is-active');
+            slides[i].setAttribute('loading', 'eager');
+            slides[i].setAttribute('fetchpriority', 'high');
+          } else {
+            slides[i].classList.remove('is-active');
+            slides[i].removeAttribute('fetchpriority');
+          }
+        }
+        hero.setAttribute('data-hero-start', String(index));
+
+        /* Sync expert card to random start before theme.js boots */
+        if (!hero.hasAttribute('data-hero-mostrador')) return;
+        var need = slides[index].getAttribute('data-need');
+        var picksEl = hero.querySelector('[data-hero-picks]');
+        if (!picksEl) return;
+        var picks;
+        try {
+          picks = JSON.parse(picksEl.textContent);
+        } catch (err) {
+          return;
+        }
+        if (!picks[need]) {
+          var order = ['rascar', 'descansar', 'beber'];
+          for (var o = 0; o < order.length; o++) {
+            if (picks[order[o]]) {
+              need = order[o];
+              break;
+            }
+          }
+        }
+        var pick = picks[need];
+        if (!pick) return;
+        var title = hero.querySelector('[data-hero-title]');
+        var reason = hero.querySelector('[data-hero-reason]');
+        var price = hero.querySelector('[data-hero-price]');
+        var variantInput = hero.querySelector('[data-hero-variant-id]');
+        var atc = hero.querySelector('[data-hero-atc]');
+        var atcText = hero.querySelector('[data-hero-atc-text]');
+        var colLink = hero.querySelector('[data-hero-collection-link]');
+        var status = hero.querySelector('[data-hero-atc-status]');
+        if (title) {
+          title.textContent = pick.title;
+          title.setAttribute('href', pick.url);
+        }
+        if (reason) reason.textContent = pick.reason;
+        if (price) price.textContent = pick.priceFormatted;
+        if (variantInput) variantInput.value = String(pick.variantId);
+        if (atc) atc.disabled = !pick.available;
+        if (atcText && status) {
+          atcText.textContent = pick.available
+            ? status.getAttribute('data-label-add') || 'Agregar al carrito'
+            : status.getAttribute('data-label-sold') || 'Agotado';
+        }
+        if (colLink) {
+          colLink.setAttribute('href', pick.collectionUrl);
+          colLink.textContent = pick.collectionLabel;
+        }
+        hero.querySelectorAll('[data-hero-chip]').forEach(function (chip) {
+          var on = chip.getAttribute('data-need') === need;
+          chip.classList.toggle('is-active', on);
+          chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      })();
+    </script>
+  {%- endif -%}
 </section>
 
 {% schema %}
@@ -117,10 +473,18 @@
   "class": "section-hero-brand",
   "settings": [
     {
-      "type": "image_picker",
-      "id": "image",
-      "label": "t:sections.hero_brand.settings.image.label",
-      "info": "t:sections.hero_brand.settings.image.info"
+      "type": "paragraph",
+      "content": "t:sections.hero_brand.settings.slides_help.content"
+    },
+    {
+      "type": "range",
+      "id": "autoplay_seconds",
+      "min": 4,
+      "max": 12,
+      "step": 1,
+      "unit": "s",
+      "label": "t:sections.hero_brand.settings.autoplay_seconds.label",
+      "default": 10
     },
     {
       "type": "range",
@@ -130,7 +494,7 @@
       "step": 5,
       "unit": "%",
       "label": "t:sections.hero_brand.settings.overlay_opacity.label",
-      "default": 40
+      "default": 55
     },
     {
       "type": "text",
@@ -142,7 +506,8 @@
       "type": "textarea",
       "id": "text",
       "label": "t:sections.hero_brand.settings.text.label",
-      "default": "Elegimos con criterio lo que tu gato usa cada día: rascadores firmes, descanso seguro y rutinas que se sienten bien en casa."
+      "default": "Productos pensados para su tranquilidad, salud y felicidad diaria.",
+      "info": "t:sections.hero_brand.settings.text.info"
     },
     {
       "type": "collection",
@@ -154,24 +519,8 @@
       "type": "text",
       "id": "cta_label",
       "label": "t:sections.hero_brand.settings.cta_label.label",
-      "default": "Ver productos"
-    },
-    {
-      "type": "text",
-      "id": "secondary_label",
-      "label": "t:sections.hero_brand.settings.secondary_label.label",
-      "default": "Sobre nosotros"
-    },
-    {
-      "type": "page",
-      "id": "secondary_page",
-      "label": "t:sections.hero_brand.settings.secondary_page.label"
-    },
-    {
-      "type": "url",
-      "id": "secondary_link",
-      "label": "t:sections.hero_brand.settings.secondary_link.label",
-      "info": "t:sections.hero_brand.settings.secondary_link.info"
+      "default": "Ver productos",
+      "info": "t:sections.hero_brand.settings.cta_label.info"
     },
     {
       "type": "select",
@@ -190,9 +539,78 @@
       "default": "left"
     }
   ],
+  "blocks": [
+    {
+      "type": "slide",
+      "name": "t:sections.hero_brand.blocks.slide.name",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "t:sections.hero_brand.blocks.slide.settings.image.label"
+        }
+      ]
+    },
+    {
+      "type": "trust",
+      "name": "Claim de confianza",
+      "settings": [
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "Ícono",
+          "options": [
+            { "value": "leaf", "label": "Hoja" },
+            { "value": "cat", "label": "Gato" },
+            { "value": "heart", "label": "Corazón" }
+          ],
+          "default": "leaf"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Título",
+          "default": "Envío a Chile"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Texto",
+          "default": "Seguimiento claro hasta tu puerta."
+        }
+      ]
+    }
+  ],
+  "max_blocks": 8,
   "presets": [
     {
-      "name": "t:sections.hero_brand.name"
+      "name": "t:sections.hero_brand.name",
+      "blocks": [
+        {
+          "type": "trust",
+          "settings": {
+            "icon": "leaf",
+            "title": "Envío a Chile",
+            "text": "Seguimiento claro hasta tu puerta."
+          }
+        },
+        {
+          "type": "trust",
+          "settings": {
+            "icon": "cat",
+            "title": "Para gatos de interior",
+            "text": "Elegidos con criterio para su rutina."
+          }
+        },
+        {
+          "type": "trust",
+          "settings": {
+            "icon": "heart",
+            "title": "Pago seguro",
+            "text": "Checkout de Shopify, sin sorpresas."
+          }
+        }
+      ]
     }
   ]
 }

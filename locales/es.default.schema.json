@@ -66,15 +66,15 @@
         },
         "shipping_text": {
           "label": "Texto de envíos",
-          "info": "Mensaje corto Chile / Perú (editable)."
+          "info": "Mensaje corto de envíos a Chile (editable)."
         },
         "use_canonical_nav": {
           "label": "Usar enlaces canónicos del pie",
-          "info": "Sobre nosotros + Blog. Desmárcalo cuando el menú footer de Admin esté listo."
+          "info": "Sobre nosotros, Blog y legales. Desmárcalo cuando el menú footer de Admin esté listo."
         },
         "menu": {
           "label": "Menú del pie (Admin)",
-          "info": "Solo si desmarcas los enlaces canónicos: Sobre nosotros, Blog, legal."
+          "info": "Sobre nosotros y Blog. Términos y devoluciones se suman siempre."
         },
         "copyright": {
           "label": "Nombre en copyright"
@@ -101,9 +101,11 @@
     "hero_brand": {
       "name": "Hero de marca",
       "settings": {
-        "image": {
-          "label": "Imagen full-bleed",
-          "info": "Sube una foto de producto o atmósfera. Sin imagen = plano piedra."
+        "slides_help": {
+          "content": "Mostrador: primera pieza de rascadores, camas y fuentes. Fotos hero-slide-* del tema. Si añades bloques «Slide» con imagen, esas reemplazan el set por defecto."
+        },
+        "autoplay_seconds": {
+          "label": "Segundos entre fotos"
         },
         "overlay_opacity": {
           "label": "Opacidad del overlay"
@@ -112,30 +114,32 @@
           "label": "Titular (H1)"
         },
         "text": {
-          "label": "Frase de apoyo"
+          "label": "Frase de apoyo",
+          "info": "Solo se muestra si no hay productos en rascadores, camas o fuentes (fallback)."
         },
         "collection": {
-          "label": "Colección del CTA",
-          "info": "Opcional. Si está vacío, el CTA va al hub de productos (/collections)."
+          "label": "Colección del CTA (fallback)",
+          "info": "Solo si no hay productos para el mostrador. Vacío = hub /collections."
         },
         "cta_label": {
-          "label": "Texto del CTA primario"
-        },
-        "secondary_label": {
-          "label": "Texto del CTA secundario"
-        },
-        "secondary_page": {
-          "label": "Página del CTA secundario"
-        },
-        "secondary_link": {
-          "label": "URL alternativa (secundario)",
-          "info": "Solo si no eliges página. Opcional."
+          "label": "Texto del CTA (fallback)",
+          "info": "Solo si no hay productos para el mostrador."
         },
         "text_alignment": {
           "label": "Alineación del texto",
           "options": {
             "left": "Izquierda",
             "center": "Centro"
+          }
+        }
+      },
+      "blocks": {
+        "slide": {
+          "name": "Slide",
+          "settings": {
+            "image": {
+              "label": "Imagen full-bleed"
+            }
           }
         }
       }
@@ -360,6 +364,9 @@
     },
     "main_search": {
       "name": "Búsqueda"
+    },
+    "predictive_search": {
+      "name": "Sugerencias de búsqueda"
     },
     "main_404": {
       "name": "404"

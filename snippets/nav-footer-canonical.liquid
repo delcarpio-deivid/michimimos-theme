@@ -1,5 +1,5 @@
 {%- doc -%}
-  Pie canónico: Sobre nosotros · Blog (sin Catálogo / Contacto del stub Admin).
+  Pie canónico: Sobre nosotros · Blog · Términos · Devoluciones.
   @param {string} [list_class] - Clase del <ul> (default: site-footer__links)
 {%- enddoc -%}
 
@@ -30,5 +30,27 @@
   </li>
   <li>
     <a href="{{ url_blog }}">{{ 'header.nav.blog' | t }}</a>
+  </li>
+  <li>
+    <button
+      type="button"
+      class="site-footer__policy"
+      data-legal-open="terms"
+      aria-haspopup="dialog"
+      aria-controls="LegalDialog-terms"
+    >
+      {{ 'footer.legal.terms_link' | t }}
+    </button>
+  </li>
+  <li>
+    <button
+      type="button"
+      class="site-footer__policy"
+      data-legal-open="returns"
+      aria-haspopup="dialog"
+      aria-controls="LegalDialog-returns"
+    >
+      {{ 'footer.legal.returns_link' | t }}
+    </button>
   </li>
 </ul>

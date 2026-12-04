@@ -1,16 +1,11 @@
 {%- comment -%}
-  PDP: galería LCP, H1, precio, variantes, ATC, beneficios, ETA metafield, sticky móvil.
+  PDP: galería enmarcada, swatches, stepper, specs, ATC, sticky móvil.
 {%- endcomment -%}
 
 {%- liquid
   assign current_variant = product.selected_or_first_available_variant
   assign featured_media = current_variant.featured_media | default: product.featured_media
   assign product_form_id = 'ProductForm-' | append: section.id
-  assign option_count = product.options_with_values.size
-  assign use_radios = false
-  if option_count == 1 and product.options_with_values.first.values.size <= 5
-    assign use_radios = true
-  endif
 
   assign delivery_eta = product.metafields.custom.delivery_eta
   if delivery_eta == blank
@@ -23,36 +18,187 @@
   endif
 
   assign benefits = section.settings.benefits
+
+  assign back_url = ''
+  assign back_title = ''
+  if collection != blank and collection.handle != blank and collection.handle != 'all' and collection.handle != 'frontpage'
+    assign back_url = collection.url
+    assign back_title = collection.title
+  endif
+  if back_url == blank
+    for col in product.collections
+      if col.handle == 'rascadores' or col.handle == 'camas' or col.handle == 'fuentes-de-agua' or col.handle == 'fuentes' or col.handle == 'comederos' or col.handle == 'comederos-automaticos' or col.handle == 'juguetes' or col.handle == 'juguetes-interactivos'
+        assign back_url = col.url
+        assign back_title = col.title
+        break
+      endif
+    endfor
+  endif
+  if back_url == blank
+    assign back_url = routes.collections_url
+    assign back_title = 'header.nav.productos' | t
+  endif
+
+  assign qty_max = ''
+  if current_variant.inventory_management != blank and current_variant.inventory_policy == 'deny' and current_variant.inventory_quantity > 0
+    assign qty_max = current_variant.inventory_quantity
+  endif
+
+  assign desc_plain = product.description | strip_html | replace: '&nbsp;', ' '
+  assign vendor_dump = false
+  if desc_plain contains 'Product Details' or desc_plain contains 'Package Contents' or desc_plain contains 'Product Image' or desc_plain contains 'Packing list' or desc_plain contains 'Packing List'
+    assign vendor_dump = true
+  endif
+
+  assign spec_material = ''
+  if product.metafields.custom.material != blank
+    assign spec_material = product.metafields.custom.material.value | default: product.metafields.custom.material
+  endif
+  if spec_material == blank and product.metafields.shopify.material != blank
+    assign spec_material = product.metafields.shopify.material.value | default: product.metafields.shopify.material
+  endif
+  if spec_material == blank and desc_plain contains 'Material:'
+    assign material_chunk = desc_plain | split: 'Material:' | last
+    assign material_chunk = material_chunk | split: 'Color:' | first
+    assign material_chunk = material_chunk | split: 'Colour:' | first
+    assign material_chunk = material_chunk | split: 'Category:' | first
+    assign material_chunk = material_chunk | split: 'Categoría:' | first
+    assign material_chunk = material_chunk | split: 'Package' | first
+    assign material_chunk = material_chunk | split: 'Size:' | first
+    assign material_chunk = material_chunk | split: 'Weight:' | first
+    assign material_chunk = material_chunk | strip
+    assign material_parts = material_chunk | split: ','
+    if material_parts.size <= 3
+      assign spec_material = material_parts.first | strip
+    endif
+    if spec_material.size > 48
+      assign spec_material = ''
+    endif
+  endif
+
+  assign spec_category = product.type
+  if spec_category == blank and collection != blank
+    assign spec_category = collection.title
+  endif
+  if spec_category == blank and product.collections.size > 0
+    assign spec_category = product.collections.first.title
+  endif
+
+  assign spec_colors = ''
+  assign seen_color_keys = '|'
+  for option in product.options_with_values
+    for value in option.values
+      capture mapped_key
+        render 'color-map', value: value, field: 'key'
+      endcapture
+      capture mapped_label
+        render 'color-map', value: value, field: 'label'
+      endcapture
+      capture mapped_unknown
+        render 'color-map', value: value, field: 'unknown'
+      endcapture
+      assign mapped_key = mapped_key | strip
+      assign mapped_label = mapped_label | strip
+      assign mapped_unknown = mapped_unknown | strip
+      if mapped_unknown == 'true' or mapped_label == blank
+        continue
+      endif
+      assign key_token = mapped_key | prepend: '|' | append: '|'
+      unless seen_color_keys contains key_token
+        assign seen_color_keys = seen_color_keys | append: mapped_key | append: '|'
+        if spec_colors == blank
+          assign spec_colors = mapped_label
+        else
+          assign spec_colors = spec_colors | append: ', ' | append: mapped_label
+        endif
+      endunless
+    endfor
+  endfor
+
+  assign spec_pack = ''
+  if product.metafields.custom.packaging != blank
+    assign spec_pack = product.metafields.custom.packaging.value | default: product.metafields.custom.packaging
+  endif
+  if spec_pack == blank and product.metafields.custom.empaque != blank
+    assign spec_pack = product.metafields.custom.empaque.value | default: product.metafields.custom.empaque
+  endif
+  if spec_pack == blank and product.metafields.custom.package != blank
+    assign spec_pack = product.metafields.custom.package.value | default: product.metafields.custom.package
+  endif
+  if spec_pack == blank
+    assign pack_chunk = ''
+    if desc_plain contains 'Package Contents:'
+      assign pack_chunk = desc_plain | split: 'Package Contents:' | last
+    elsif desc_plain contains 'Package contents:'
+      assign pack_chunk = desc_plain | split: 'Package contents:' | last
+    elsif desc_plain contains 'Packing list:'
+      assign pack_chunk = desc_plain | split: 'Packing list:' | last
+    elsif desc_plain contains 'Packing List:'
+      assign pack_chunk = desc_plain | split: 'Packing List:' | last
+    endif
+    if pack_chunk != blank
+      assign pack_chunk = pack_chunk | split: 'Product Image' | first | strip
+      assign pack_down = pack_chunk | downcase
+      if pack_down contains 'x1' or pack_down contains '×1' or pack_down contains '1pc' or pack_down contains '1 pc' or pack_down contains '1 unit'
+        assign spec_pack = '1 unidad'
+      elsif pack_down contains 'x2' or pack_down contains '×2'
+        assign spec_pack = '2 unidades'
+      elsif pack_chunk.size > 0 and pack_chunk.size <= 24
+        assign spec_pack = pack_chunk
+      endif
+    endif
+  endif
+
+  assign show_specs = false
+  if spec_material != blank or spec_category != blank or spec_colors != blank or spec_pack != blank
+    assign show_specs = true
+  endif
+
+  assign clean_desc = product.description
+  assign show_description = false
+  if product.description != blank and vendor_dump == false
+    assign show_description = true
+  endif
 -%}
 
 <section
   class="product-page"
   data-product-page
+  data-product-presence
   data-section-id="{{ section.id }}"
   data-money-format="{{ shop.money_format | escape }}"
   aria-labelledby="ProductHeading-{{ section.id }}"
 >
   <div class="page-width product-page__inner">
+    <p class="product-page__back">
+      <a href="{{ back_url }}">
+        <span class="product-page__back-arrow" aria-hidden="true">←</span>
+        {{ 'products.back_to_collection' | t: title: back_title }}
+      </a>
+    </p>
+    <div class="product-page__stack">
     <div class="product-page__layout">
       <div class="product-page__gallery" data-product-gallery>
-        <div class="product-page__featured" data-product-featured>
-          {%- if featured_media != blank -%}
-            {%- assign featured_alt = featured_media.alt | default: product.title -%}
-            {{
-              featured_media
-              | image_url: width: 1400
-              | image_tag:
-                class: 'product-page__featured-image',
-                widths: '400, 600, 800, 1000, 1400',
-                sizes: '(min-width: 990px) 48vw, 100vw',
-                loading: 'eager',
-                fetchpriority: 'high',
-                alt: featured_alt,
-                data-featured-image: ''
-            }}
-          {%- else -%}
-            <div class="product-page__featured-placeholder" aria-hidden="true"></div>
-          {%- endif -%}
+        <div class="product-page__frame">
+          <div class="product-page__featured" data-product-featured>
+            {%- if featured_media != blank -%}
+              {%- assign featured_alt = featured_media.alt | default: product.title -%}
+              {{
+                featured_media
+                | image_url: width: 1400
+                | image_tag:
+                  class: 'product-page__featured-image',
+                  widths: '400, 600, 800, 1000, 1400',
+                  sizes: '(min-width: 861px) 48vw, 100vw',
+                  loading: 'eager',
+                  fetchpriority: 'high',
+                  alt: featured_alt,
+                  data-featured-image: ''
+              }}
+            {%- else -%}
+              <div class="product-page__featured-placeholder" aria-hidden="true"></div>
+            {%- endif -%}
+          </div>
         </div>
 
         {%- if product.media.size > 1 -%}
@@ -77,7 +223,7 @@
                     | image_tag:
                       class: 'product-page__thumb-image',
                       widths: '100, 200',
-                      sizes: '72px',
+                      sizes: '56px',
                       loading: 'lazy',
                       alt: thumb_alt
                   }}
@@ -114,11 +260,14 @@
             data-unavailable
           {% endunless %}
         >
-          {%- if current_variant.available -%}
-            {{ 'products.available' | t }}
-          {%- else -%}
-            {{ 'products.sold_out' | t }}
-          {%- endif -%}
+          <span class="product-page__stock-dot" aria-hidden="true"></span>
+          <span data-availability-text>
+            {%- if current_variant.available -%}
+              {{ 'products.available' | t }}
+            {%- else -%}
+              {{ 'products.sold_out' | t }}
+            {%- endif -%}
+          </span>
         </p>
 
         {%- if eta_text != blank -%}
@@ -138,11 +287,107 @@
           {%- unless product.has_only_default_variant -%}
             <div class="product-page__variants" data-product-options>
               {%- for option in product.options_with_values -%}
-                {%- assign option_index = forloop.index0 -%}
+                {%- liquid
+                  assign option_index = forloop.index0
+                  assign option_name_d = option.name | downcase
+                  assign is_color = false
+                  if option_name_d contains 'color' or option_name_d contains 'colour' or option_name_d contains 'tono'
+                    assign is_color = true
+                  endif
+                  if is_color == false
+                    for value in option.values
+                      capture probe_unknown
+                        render 'color-map', value: value, field: 'unknown'
+                      endcapture
+                      assign probe_unknown = probe_unknown | strip
+                      if probe_unknown == 'false'
+                        assign is_color = true
+                        break
+                      endif
+                    endfor
+                  endif
+                  if is_color == false and product.options_with_values.size == 1
+                    assign is_color = true
+                  endif
+                  assign option_heading = option.name
+                  if is_color
+                    assign option_heading = 'products.option_color' | t
+                  endif
+                  capture selected_label
+                    render 'color-map', value: option.selected_value, field: 'label'
+                  endcapture
+                  capture selected_key
+                    render 'color-map', value: option.selected_value, field: 'key'
+                  endcapture
+                  assign selected_label = selected_label | strip
+                  assign selected_key = selected_key | strip
+                  if selected_label == blank
+                    assign selected_label = option_heading
+                  endif
+                -%}
                 <fieldset class="product-page__option">
-                  <legend class="product-page__option-label">{{ option.name | escape }}</legend>
+                  <legend class="visually-hidden">{{ option_heading | escape }}</legend>
+                  <p class="product-page__option-current">
+                    <span data-option-name>{{ option_heading | escape }}</span>
+                    ·
+                    <span data-option-current="{{ option_index }}">{{ selected_label | escape }}</span>
+                  </p>
 
-                  {%- if use_radios and forloop.first -%}
+                  {%- if is_color -%}
+                    <div class="product-page__swatches">
+                      {%- assign seen_swatch_keys = '|' -%}
+                      {%- for value in option.values -%}
+                        {%- liquid
+                          capture color_key
+                            render 'color-map', value: value, field: 'key'
+                          endcapture
+                          capture color_label
+                            render 'color-map', value: value, field: 'label'
+                          endcapture
+                          capture color_unknown
+                            render 'color-map', value: value, field: 'unknown'
+                          endcapture
+                          assign color_key = color_key | strip
+                          assign color_label = color_label | strip
+                          assign color_unknown = color_unknown | strip
+                          assign key_token = color_key | prepend: '|' | append: '|'
+                          assign already_seen = false
+                          if seen_swatch_keys contains key_token
+                            assign already_seen = true
+                          endif
+                          if color_label == blank
+                            assign color_label = option_heading
+                          endif
+                          assign radio_value = value
+                          if color_key == selected_key
+                            assign radio_value = option.selected_value
+                          endif
+                        -%}
+                        {%- unless already_seen -%}
+                          {%- assign seen_swatch_keys = seen_swatch_keys | append: color_key | append: '|' -%}
+                          <label class="product-page__swatch">
+                            <input
+                              class="visually-hidden"
+                              type="radio"
+                              name="option-{{ option_index }}"
+                              value="{{ radio_value | escape }}"
+                              data-option-index="{{ option_index }}"
+                              data-color-label="{{ color_label | escape }}"
+                              aria-label="{{ color_label | escape }}"
+                              {% if color_key == selected_key %}
+                                checked
+                              {% endif %}
+                            >
+                            <span
+                              class="product-page__swatch-face{% if color_unknown == 'true' %} is-unknown{% endif %}"
+                              style="{% render 'color-map', value: value, field: 'style' %}"
+                              aria-hidden="true"
+                            ></span>
+                          </label>
+                        {%- endunless -%}
+                      {%- endfor -%}
+                    </div>
+                  {%- else -%}
                     <div class="product-page__option-radios">
                       {%- for value in option.values -%}
                         <label class="product-page__radio">
@@ -159,63 +404,66 @@
                         </label>
                       {%- endfor -%}
                     </div>
-                  {%- else -%}
-                    <label class="visually-hidden" for="Option-{{ section.id }}-{{ option_index }}">
-                      {{ option.name | escape }}
-                    </label>
-                    <select
-                      id="Option-{{ section.id }}-{{ option_index }}"
-                      class="product-page__option-select"
-                      name="options[{{ option.name | escape }}]"
-                      data-option-index="{{ option_index }}"
-                    >
-                      {%- for value in option.values -%}
-                        <option
-                          value="{{ value | escape }}"
-                          {% if option.selected_value == value %}
-                            selected
-                          {% endif %}
-                        >
-                          {{- value | escape -}}
-                        </option>
-                      {%- endfor -%}
-                    </select>
                   {%- endif -%}
                 </fieldset>
               {%- endfor -%}
             </div>
           {%- endunless -%}
 
-          <div class="product-page__quantity">
-            <label for="Quantity-{{ section.id }}">{{ 'products.quantity' | t }}</label>
-            <input
-              id="Quantity-{{ section.id }}"
-              class="product-page__quantity-input"
-              type="number"
-              name="quantity"
-              min="1"
-              value="1"
-              data-product-quantity
-            >
-          </div>
+          <div class="product-page__buy-row">
+            <div class="product-page__quantity">
+              <span class="product-page__quantity-label" id="QuantityLabel-{{ section.id }}">
+                {{ 'products.quantity' | t }}
+              </span>
+              <div class="product-page__stepper" data-qty-stepper>
+                <button
+                  type="button"
+                  data-qty-step="-1"
+                  aria-label="{{ 'products.decrease_quantity' | t }}"
+                >
+                  –
+                </button>
+                <input
+                  id="Quantity-{{ section.id }}"
+                  class="product-page__quantity-input"
+                  type="number"
+                  name="quantity"
+                  min="1"
+                  {% if qty_max != blank %}
+                    max="{{ qty_max }}"
+                  {% endif %}
+                  value="1"
+                  data-product-quantity
+                  aria-labelledby="QuantityLabel-{{ section.id }}"
+                >
+                <button
+                  type="button"
+                  data-qty-step="1"
+                  aria-label="{{ 'products.increase_quantity' | t }}"
+                >
+                  +
+                </button>
+              </div>
+            </div>
 
-          <button
-            type="submit"
-            name="add"
-            class="button product-page__atc"
-            data-add-to-cart
-            {% unless current_variant.available %}
-              disabled
-            {% endunless %}
-          >
-            <span data-add-to-cart-text>
-              {%- if current_variant.available -%}
-                {{ 'products.add_to_cart' | t }}
-              {%- else -%}
-                {{ 'products.sold_out' | t }}
-              {%- endif -%}
-            </span>
-          </button>
+            <button
+              type="submit"
+              name="add"
+              class="button button--pill product-page__atc"
+              data-add-to-cart
+              {% unless current_variant.available %}
+                disabled
+              {% endunless %}
+            >
+              <span data-add-to-cart-text>
+                {%- if current_variant.available -%}
+                  {{ 'products.add_to_cart' | t }}
+                {%- else -%}
+                  {{ 'products.sold_out' | t }}
+                {%- endif -%}
+              </span>
+            </button>
+          </div>
           <p
             class="product-page__atc-status"
             data-atc-status
@@ -232,10 +480,40 @@
           <div class="product-page__benefits rte">{{ benefits }}</div>
         {%- endif -%}
 
-        {%- if product.description != blank -%}
-          <div class="product-page__description rte">{{ product.description }}</div>
+        {%- if show_specs -%}
+          <div class="product-page__specs">
+            {%- if spec_material != blank -%}
+              <div class="product-page__specs-row">
+                <span class="product-page__specs-key">{{ 'products.specs.material' | t }}</span>
+                <span class="product-page__specs-value">{{ spec_material | escape }}</span>
+              </div>
+            {%- endif -%}
+            {%- if spec_category != blank -%}
+              <div class="product-page__specs-row">
+                <span class="product-page__specs-key">{{ 'products.specs.category' | t }}</span>
+                <span class="product-page__specs-value">{{ spec_category | escape }}</span>
+              </div>
+            {%- endif -%}
+            {%- if spec_colors != blank -%}
+              <div class="product-page__specs-row">
+                <span class="product-page__specs-key">{{ 'products.specs.colors' | t }}</span>
+                <span class="product-page__specs-value">{{ spec_colors | escape }}</span>
+              </div>
+            {%- endif -%}
+            {%- if spec_pack != blank -%}
+              <div class="product-page__specs-row">
+                <span class="product-page__specs-key">{{ 'products.specs.packaging' | t }}</span>
+                <span class="product-page__specs-value">{{ spec_pack | escape }}</span>
+              </div>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+
+        {%- if show_description -%}
+          <div class="product-page__description rte">{{ clean_desc }}</div>
         {%- endif -%}
       </div>
+    </div>
     </div>
   </div>
 
@@ -249,7 +527,7 @@
       <p class="product-sticky-atc__price" data-sticky-price>{{ current_variant.price | money }}</p>
       <button
         type="button"
-        class="button product-sticky-atc__button"
+        class="button button--pill product-sticky-atc__button"
         data-sticky-atc-button
         {% unless current_variant.available %}
           disabled

@@ -1,0 +1,19 @@
+{%- doc -%}
+  Estado vacío del carrito, en /cart y en el drawer.
+  @param {boolean} [in_drawer] - el enlace cierra el drawer al salir
+{%- enddoc -%}
+
+<div class="cart-empty">
+  <p class="cart-empty__mark" aria-hidden="true">🐱</p>
+  <p class="cart-empty__text">{{ 'cart.empty' | t }}</p>
+  <a
+    class="button button--pill"
+    href="{{ routes.all_products_collection_url }}"
+    {% if in_drawer %}
+      data-cart-close
+    {% endif %}
+    data-cta-press
+  >
+    {{ 'cart.empty_cta' | t }}
+  </a>
+</div>

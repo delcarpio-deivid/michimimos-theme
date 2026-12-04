@@ -1,0 +1,78 @@
+{%- doc -%}
+  Claims de confianza on-hero (dock inferior del hero).
+  Espera blocks tipo `trust` en la sección padre.
+  @param {object} section - sección hero-brand
+{%- enddoc -%}
+
+{%- liquid
+  assign trust_count = 0
+  for block in section.blocks
+    if block.type == 'trust'
+      if block.settings.title != blank or block.settings.text != blank
+        assign trust_count = trust_count | plus: 1
+      endif
+    endif
+  endfor
+-%}
+
+{%- if trust_count > 0 -%}
+  <div
+    class="hero-brand__trust"
+    role="region"
+    aria-label="{{ 'home.trust.heading' | t | escape }}"
+  >
+    <div class="page-width hero-brand__trust-inner">
+      <ul class="home-trust__list hero-brand__trust-list" role="list">
+        {%- assign trust_i = 0 -%}
+        {%- for block in section.blocks -%}
+          {%- if block.type == 'trust' -%}
+            {%- if block.settings.title != blank or block.settings.text != blank -%}
+              {%- liquid
+                assign icon = block.settings.icon | default: 'leaf'
+                if icon != 'leaf' and icon != 'cat' and icon != 'heart'
+                  assign icon = 'leaf'
+                endif
+              -%}
+              <li
+                class="home-trust__item hero-brand__trust-item"
+                style="--reveal-i: {{ trust_i }};"
+                {{ block.shopify_attributes }}
+              >
+                <span class="home-trust__icon" aria-hidden="true" data-icon="{{ icon }}">
+                  {%- case icon -%}
+                    {%- when 'cat' -%}
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" focusable="false">
+                        <path d="M5 10.5 3.5 6.5 7 8.2M19 10.5 20.5 6.5 17 8.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M7 14.5c1.2 2.4 3 3.5 5 3.5s3.8-1.1 5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        <circle cx="9.2" cy="12.2" r="0.9" fill="currentColor"/>
+                        <circle cx="14.8" cy="12.2" r="0.9" fill="currentColor"/>
+                        <path d="M12 13.2v1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                      </svg>
+                    {%- when 'heart' -%}
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" focusable="false">
+                        <path d="M12 20s-6.5-4.1-8.6-7.5C1.5 9.5 3.2 6.2 6.4 6c1.7-.1 3.2.8 3.9 2.1C11.1 6.8 12.6 5.9 14.3 6c3.2.2 4.9 3.5 3 6.5C15.2 15.9 12 20 12 20Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                      </svg>
+                    {%- else -%}
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" focusable="false">
+                        <path d="M12 21c-1.2-4.4-5.8-6.2-5.8-10.2A3.8 3.8 0 0 1 12 7.2a3.8 3.8 0 0 1 5.8 3.6C17.8 14.8 13.2 16.6 12 21Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M12 7.2V3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                      </svg>
+                  {%- endcase -%}
+                </span>
+                <div class="home-trust__copy">
+                  {%- if block.settings.title != blank -%}
+                    <p class="home-trust__title">{{ block.settings.title | escape }}</p>
+                  {%- endif -%}
+                  {%- if block.settings.text != blank -%}
+                    <p class="home-trust__text">{{ block.settings.text | escape }}</p>
+                  {%- endif -%}
+                </div>
+              </li>
+              {%- assign trust_i = trust_i | plus: 1 -%}
+            {%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+      </ul>
+    </div>
+  </div>
+{%- endif -%}

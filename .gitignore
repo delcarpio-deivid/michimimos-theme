@@ -24,8 +24,18 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Caches locales de agentes
+# Tooling de agentes y diseño — solo local (como la documentación)
 *.local.md
+.atl/
+.cursor/
+.agents/
+skills-lock.json
+.impeccable/
+design/
+*.pen
+
+# Fuentes duplicadas de assets/ (las copias que usa el tema viven en assets/)
+brand/hero-slides/
 
 # Build / temporales
 dist/

@@ -1,8 +1,9 @@
 {%- doc -%}
-  Cinco colecciones canónicas Michimimos: enlaces de nav, tiles del panel o paneles del hub.
-  @param {string} item_style - 'link' | 'tile' | 'hub'
+  Cinco colecciones canónicas Michimimos: enlaces de nav, tiles del panel, chips o paneles del hub.
+  @param {string} item_style - 'link' | 'tile' | 'chip' | 'hub'
   @param {string} [list_class]
   @param {string} [list_id]
+  @param {boolean} [as_options] - chips como opciones de un listbox (búsqueda predictiva)
 {%- enddoc -%}
 
 {%- liquid
@@ -131,6 +132,22 @@
             <span class="nav-productos__tile-media nav-productos__tile-media--empty" aria-hidden="true"></span>
           {%- endif -%}
           <span class="nav-productos__tile-title">{{ cat_label | escape }}</span>
+        </a>
+      {%- elsif item_style == 'chip' -%}
+        <a
+          class="collection-chip"
+          href="{{ cat_url }}"
+          {% if as_options %}
+            id="PredictiveCat-{{ forloop.index }}"
+            role="option"
+            tabindex="-1"
+            data-predictive-option
+          {% elsif is_current %}
+            aria-current="page"
+          {% endif %}
+        >
+          <span class="collection-chip__dot" aria-hidden="true"></span>
+          <span>{{ cat_label | escape }}</span>
         </a>
       {%- else -%}
         <a class="products-hub__panel" href="{{ cat_url }}">

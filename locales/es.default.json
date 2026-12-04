@@ -11,9 +11,35 @@
     "continue_shopping": "Seguir mirando",
     "search": {
       "title": "Buscar",
+      "prompt": "¿Qué necesita tu gato?",
+      "lead": "Camas, rascadores, fuentes y lo demás del hogar.",
       "placeholder": "Busca camas, rascadores…",
       "submit": "Buscar",
-      "no_results": "No encontramos resultados para “{{ terms }}”. Prueba con otras palabras."
+      "browse": "O entra directo a una categoría",
+      "browse_label": "Categorías",
+      "spotlight": "Para mirar ahora",
+      "results_title": "Resultados para “{{ terms }}”",
+      "results_count": {
+        "one": "1 resultado",
+        "other": "{{ count }} resultados"
+      },
+      "no_results": "No hay nada con “{{ terms }}”.",
+      "empty_hint": "Prueba con el material o entra a una categoría.",
+      "suggest_empty": "Nada con “{{ terms }}”. Prueba rascador, cama o fuente.",
+      "view_all": "Ver todos los resultados",
+      "loading": "Buscando…",
+      "suggestions_one": "1 sugerencia",
+      "suggestions_other": "__COUNT__ sugerencias",
+      "status_empty": "Sin sugerencias para esa búsqueda",
+      "also": "También puede servirte",
+      "groups": {
+        "queries": "Búsquedas",
+        "products": "Productos",
+        "places": "En la tienda"
+      },
+      "type_article": "Del blog",
+      "type_page": "Página",
+      "type_collection": "Categoría"
     },
     "404": {
       "title": "Esta página no está",
@@ -61,8 +87,16 @@
   },
   "footer": {
     "tagline": "Hogar calmado para gatos de interior.",
-    "shipping": "Enviamos a Chile y Perú.",
-    "nav_label": "Enlaces del pie"
+    "shipping": "Enviamos a Chile.",
+    "nav_label": "Enlaces del pie",
+    "legal": {
+      "terms_link": "Términos y condiciones",
+      "returns_link": "Política de devoluciones",
+      "terms_title": "Términos y condiciones",
+      "returns_title": "Política de devoluciones",
+      "updated": "Última actualización: {{ date }}",
+      "seller": "DCV Comercial SpA · RUT 78.488.326-4"
+    }
   },
   "home": {
     "heading": "Michimimos",
@@ -71,7 +105,18 @@
     "hero": {
       "heading": "Bienestar calmado para gatos de interior",
       "text": "Elegimos con criterio lo que tu gato usa cada día: rascadores firmes, descanso seguro y rutinas que se sienten bien en casa.",
-      "cta": "Ver productos"
+      "cta": "Ver productos",
+      "needs_label": "Empieza por la necesidad de tu gato",
+      "needs": {
+        "rascar": "Rascar",
+        "descansar": "Descansar",
+        "beber": "Beber"
+      },
+      "view_collection": {
+        "rascar": "Ver los rascadores",
+        "descansar": "Ver las camas",
+        "beber": "Ver las fuentes"
+      }
     },
     "trust": {
       "heading": "Compra con calma"
@@ -102,9 +147,19 @@
     "sold_out": "Agotado",
     "available": "Disponible",
     "unavailable": "No disponible",
+    "back_to_collection": "Más {{ title }}",
+    "option_color": "Color",
     "quantity": "Cantidad",
+    "decrease_quantity": "Quitar una unidad",
+    "increase_quantity": "Sumar una unidad",
     "media_thumbnail": "Ver imagen {{ index }}",
     "delivery_eta": "Entrega estimada: {{ eta }}",
+    "specs": {
+      "material": "Material",
+      "category": "Categoría",
+      "colors": "Colores disponibles",
+      "packaging": "Empaque"
+    },
     "faq": {
       "heading": "Preguntas frecuentes"
     }
@@ -151,14 +206,18 @@
   },
   "cart": {
     "title": "Tu carrito",
-    "empty": "Todavía está quieto. Cuando elijas algo para tu gato, aparece aquí.",
-    "empty_cta": "Seguir viendo rascadores",
+    "empty": "Tu carrito está esperando a tu gato",
+    "empty_cta": "Ver productos",
+    "close": "Cerrar carrito",
     "subtotal": "Subtotal",
     "checkout": "Ir a pagar",
     "update": "Actualizar",
     "remove": "Quitar",
     "remove_item": "Quitar {{ title }} del carrito",
     "quantity": "Cantidad",
+    "decrease_quantity": "Reducir cantidad",
+    "increase_quantity": "Aumentar cantidad",
+    "update_error": "No pudimos actualizar la cantidad. Inténtalo de nuevo.",
     "view_cart": "Ver carrito",
     "shipping_note": "Gastos de envío y descuentos se calculan al pagar."
   },

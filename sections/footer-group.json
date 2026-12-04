@@ -6,7 +6,7 @@
       "type": "footer",
       "settings": {
         "tagline": "Hogar calmado para gatos de interior.",
-        "shipping_text": "Enviamos a Chile y Perú.",
+        "shipping_text": "Enviamos a Chile.",
         "use_canonical_nav": true,
         "menu": "footer",
         "copyright": "Michimimos"

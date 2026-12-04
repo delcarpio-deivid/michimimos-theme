@@ -1,5 +1,7 @@
 {%- comment -%}
-  Footer: mark + tagline + envíos CL/PE + menú secundario.
+  Footer isla (marca + nav). Copyright/RUT fuera de la isla.
+  Home: mismo scrim que la nav on-hero (CSS template-index).
+  Internas: shell blanco + isla crema.
 {%- endcomment -%}
 
 {%- liquid
@@ -19,8 +21,8 @@
   endif
 -%}
 
-<footer class="site-footer" role="contentinfo">
-  <div class="page-width site-footer__inner">
+<footer class="site-footer" role="contentinfo" data-reveal-section>
+  <div class="page-width site-footer__chrome">
     <div class="site-footer__brand">
       {% render 'logo', variant: 'mark', class: 'logo site-footer__logo' %}
       <p class="site-footer__tagline">{{ tagline | escape }}</p>
@@ -37,16 +39,42 @@
               <a href="{{ link.url }}">{{ link.title | escape }}</a>
             </li>
           {%- endfor -%}
+          <li>
+            <button
+              type="button"
+              class="site-footer__policy"
+              data-legal-open="terms"
+              aria-haspopup="dialog"
+              aria-controls="LegalDialog-terms"
+            >
+              {{ 'footer.legal.terms_link' | t }}
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              class="site-footer__policy"
+              data-legal-open="returns"
+              aria-haspopup="dialog"
+              aria-controls="LegalDialog-returns"
+            >
+              {{ 'footer.legal.returns_link' | t }}
+            </button>
+          </li>
         </ul>
       {%- endif -%}
     </nav>
-
-    <p class="site-footer__legal">
-      &copy; {{ 'now' | date: '%Y' }}
-      {{ copyright_name | escape }}
-    </p>
   </div>
+
+  <p class="site-footer__legal">
+    &copy; {{ 'now' | date: '%Y' }}
+    {{ copyright_name | escape }}
+    <span class="site-footer__seller">{{ 'footer.legal.seller' | t }}</span>
+  </p>
 </footer>
+
+{% render 'legal-policy-dialog', policy: 'terms' %}
+{% render 'legal-policy-dialog', policy: 'returns' %}
 
 {% schema %}
 {
@@ -62,7 +90,7 @@
       "type": "textarea",
       "id": "shipping_text",
       "label": "t:sections.footer.settings.shipping_text.label",
-      "default": "Enviamos a Chile y Perú.",
+      "default": "Enviamos a Chile.",
       "info": "t:sections.footer.settings.shipping_text.info"
     },
     {

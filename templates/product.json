@@ -10,7 +10,7 @@
         "faq_shipping": {
           "type": "faq_item",
           "settings": {
-            "question": "¿Cuánto tarda el envío a Chile o Perú?",
+            "question": "¿Cuánto tarda el envío a Chile?",
             "answer": "<p>Te contamos el plazo estimado en la ficha cuando esté disponible. Si no lo ves, escríbenos y te orientamos con calma según tu ciudad.</p>"
           }
         },
@@ -25,7 +25,7 @@
           "type": "faq_item",
           "settings": {
             "question": "¿Puedo devolver el producto si no encaja en casa?",
-            "answer": "<p>Sí: revisa la política de devoluciones en el pie de página. Queremos que te sientas tranquilo al elegir.</p>"
+            "answer": "<p>Sí. En Chile tienes 10 días de retracto desde que llega, y también cubrimos fallas. Ábrelo en el pie o <a href=\"#devoluciones\">lee la política de devoluciones</a>.</p>"
           }
         }
       },
